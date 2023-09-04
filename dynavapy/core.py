@@ -1,4 +1,5 @@
 import mysql.connector
+import pprint
 
 
 class DBFacade:
@@ -18,6 +19,27 @@ class DBFacade:
 
     def close(self):
         pass
+
+
+class MockDBFacade(DBFacade):
+    def __init__(self, host, user, password, database, name):
+        super().__init__(host, user, password, database, name)
+
+    def select(self, sql):
+        return [
+            {"Col1": "Value1",
+             "Col2": "Value2",
+             "Col3": "Value3"},
+            {"Col1": "Value4",
+             "Col2": "Value5",
+             "Col3": "Value6"},
+            {"Col1": "Value7",
+             "Col2": "Value8",
+             "Col3": "Value9"},
+            {"Col1": "Value10",
+             "Col2": "Value11",
+             "Col3": "Value12"},
+        ]
 
 
 class MySQLFacade(DBFacade):
@@ -59,6 +81,17 @@ class CalculationLayer:
         pass
 
 
+class MockCalculation(CalculationLayer):
+    def __init__(self, name):
+        super().__init__(name)
+
+    def setup(self, dbs, config):
+        self.dbs[config['DBName']] = dbs[config['DBName']]
+
+    def generate_data(self):
+        return list(self.dbs.values())[0].select('select * from test')
+
+
 class ReportLayer:
     def __init__(self, name):
         self.name = name
@@ -93,7 +126,7 @@ class Application:
             module = __import__(c['Module'])
             calculation_class = getattr(module, c['Class'])
             print("Setting upp Calculation class: ", c['Class'])
-            calculation = calculation_class()
+            calculation = calculation_class(c['Name'])
             calculation.setup(self.dbs, c)
             self.calculations[calculation.name] = calculation
 
@@ -102,7 +135,7 @@ class Application:
             module = __import__(r['Module'])
             report_class = getattr(module, r['Class'])
             print("Setting upp Report class: ", r['Class'])
-            report = report_class()
+            report = report_class(r['Name'])
             report.setup(self.calculations, r)
             self.reports[report.name] = report
 
@@ -116,44 +149,41 @@ class Application:
     def get_reports(self):
         return self.reports.keys()
 
-    def add_report(self, report):
-        self.reports[report.name] = report
-
     def run(self):
-        pass
+        list(self.reports.values())[0].process()
 
     def close(self):
         for db in self.dbs.values():
             db.close()
 
 
-class SimpleReportToConsole(Application):
-    def __init__(self):
-        super().__init__()
+class SimpleReportToConsole(ReportLayer):
+    def __init__(self, name):
+        super().__init__(name)
         self.calculation = None
 
-    def setup(self, config):
-        super().setup()
-        self.calculation = config['Calculation_name']
+    def setup(self, calculations, config):
+        super().setup(calculations, config)
+        self.calculation = calculations[config['CalculationName']]
 
-    def run(self):
-        return self.calculations[self.calculation].generate_data()
+    def process(self):
+        pprint.pprint(self.calculation.generate_data())
 
 
-class SimpleReportToFile(Application):
-    def __init__(self):
-        super().__init__()
+class SimpleReportToFile(ReportLayer):
+    def __init__(self, name):
+        super().__init__(name)
         self.calculation = None
         self.output_file = None
         self.field_separator = "\t"
         self.row_separator = "\r"
 
-    def setup(self, config):
+    def setup(self, calculations, config):
         super().setup()
         self.calculation = config['Calculation_name']
         self.output_file = config['Output_file']
 
-    def run(self):
+    def process(self):
         data = self.calculations[self.calculation].generate_data()
         header = ""
         if len(data) > 0:
