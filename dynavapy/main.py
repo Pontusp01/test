@@ -22,6 +22,6 @@ if __name__ == '__main__':
         app.run()
         print("Application shutting down...")
         app.close()
-        print("Finished")
+        print("Finished.")
 
 
