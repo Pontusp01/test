@@ -163,19 +163,18 @@ class Application:
 
     def run(self):
         r = None
+        print()
         if self.report:
-            r = self.reports[self.report]
-        else:
-            r = list(self.reports.values())[0]
-        if r:
-            print("Processing report: ", r.name)
-            print()
-            if self.period:
-                params = {"period": self.period}
-                r.process(**params)
-            else:
-                r.process()
-            print()
+            for report_name in self.report:
+                r = self.reports[report_name]
+                print("Processing report: ", r.name)
+                print()
+                if self.period:
+                    params = {"period": self.period}
+                    r.process(**params)
+                else:
+                    r.process()
+                print()
         else:
             print("Could not find any report to process!")
 
@@ -208,7 +207,6 @@ class SimpleReportToConsole(ReportLayer):
                 for h in first:
                     header += ("{:<" + str(self.width) + "}").format(h)
 
-                print()
                 print((len(first) * self.width) * "=")
                 print(header)
                 print((len(first) * self.width) * "=")
@@ -221,7 +219,6 @@ class SimpleReportToConsole(ReportLayer):
                         row += ("{:<" + str(self.width) + "}").format(v)
                     print(row)
                 print((len(first) * self.width) * "=")
-                print()
         else:
             print()
             pprint.pprint(self.calculation.generate_data())

@@ -16,7 +16,7 @@ if __name__ == '__main__':
         json = json.load(f)
 
         if args.Report:
-            json['Application']['Report'] = args.Report
+            json['Application']['Report'] = args.Report.split(",")
 
         if args.Period:
             json['Application']['Period'] = args.Period
@@ -26,8 +26,10 @@ if __name__ == '__main__':
         app = app_class()
         app.setup(json)
 
+        print()
         print('Running application...')
         app.run()
+        print()
         print("Application shutting down...")
         app.close()
         print("Finished.")

@@ -1,4 +1,24 @@
 from core import CalculationLayer
+from core import DBFacade
+
+
+class AggregateMockDB(DBFacade):
+    def __init__(self, host, user, password, database, name):
+        super().__init__(host, user, password, database, name)
+
+    def select(self, sql):
+        print("SQL: " + sql)
+        print()
+        return [
+            {"PromisId": 800260,
+             "belopp": 4553,
+             "Antalsamtal": 124,
+             "sekunder": 23345},
+            {"PromisId": 800261,
+             "belopp": 3245,
+             "Antalsamtal": 34,
+             "sekunder": 1334}
+        ]
 
 
 class AggregatedData(CalculationLayer):
@@ -35,7 +55,7 @@ class AggregatedData(CalculationLayer):
               "FROM aggregated_data.aggregated_data WHERE " \
               "Period = " + str(period) + " "
         if comp_code:
-            sql += " AND CompCode in (" + comp_code + ")"
+            sql += " AND CompCode in ('" + comp_code + "')"
 
         if promis_id:
             t = ",".join([str(elem) for elem in promis_id])
