@@ -26,6 +26,8 @@ class MockDBFacade(DBFacade):
         super().__init__(host, user, password, database, name)
 
     def select(self, sql):
+        print("SQL: " + sql)
+        print()
         return [
             {"Col1": "Value1",
              "Col2": "Value2",
@@ -77,7 +79,7 @@ class CalculationLayer:
     def setup(self, dbs, config):
         pass
 
-    def generate_data(self):
+    def generate_data(self, **kwargs):
         pass
 
 
@@ -88,7 +90,7 @@ class MockCalculation(CalculationLayer):
     def setup(self, dbs, config):
         self.dbs[config['DBName']] = dbs[config['DBName']]
 
-    def generate_data(self):
+    def generate_data(self, **kwargs):
         return list(self.dbs.values())[0].select('select * from test')
 
 
@@ -96,11 +98,12 @@ class ReportLayer:
     def __init__(self, name):
         self.name = name
         self.calculations = {}
+        self.calculation = None
 
     def setup(self, calculations, config):
-        pass
+        self.calculation = calculations[config['CalculationName']]
 
-    def process(self):
+    def process(self, **kwargs):
         pass
 
 
@@ -109,6 +112,8 @@ class Application:
         self.dbs = {}
         self.calculations = {}
         self.reports = {}
+        self.report = None
+        self.period = None
 
     def setup(self, config):
         db_list = config['Databases']
@@ -116,7 +121,7 @@ class Application:
             module = __import__(db_conf['Module'])
             db_class = getattr(module, db_conf['Class'])
             db = db_class(db_conf['Host'], db_conf['User'], db_conf['Password'], db_conf['Database'], db_conf['Name'])
-            print("Connecting to ", db.name + "...")
+            print("Connecting to", db.name + "...")
             db.connect()
             print("Connected")
             self.dbs[db.name] = db
@@ -139,6 +144,13 @@ class Application:
             report.setup(self.calculations, r)
             self.reports[report.name] = report
 
+        a = config['Application']
+        if a.get('Report'):
+            self.report = config['Application']['Report']
+
+        if a.get('Period'):
+            self.period = config['Application']['Period']
+
     def add_database(self, db):
         self.dbs[db.name] = db
 
@@ -150,7 +162,22 @@ class Application:
         return self.reports.keys()
 
     def run(self):
-        list(self.reports.values())[0].process()
+        r = None
+        if self.report:
+            r = self.reports[self.report]
+        else:
+            r = list(self.reports.values())[0]
+        if r:
+            print("Processing report: ", r.name)
+            print()
+            if self.period:
+                params = {"period": self.period}
+                r.process(**params)
+            else:
+                r.process()
+            print()
+        else:
+            print("Could not find any report to process!")
 
     def close(self):
         for db in self.dbs.values():
@@ -161,13 +188,44 @@ class SimpleReportToConsole(ReportLayer):
     def __init__(self, name):
         super().__init__(name)
         self.calculation = None
+        self.table = False
+        self.width = 20
 
     def setup(self, calculations, config):
         super().setup(calculations, config)
-        self.calculation = calculations[config['CalculationName']]
+        self.table = config['Table']
+        if config.get('Width'):
+            self.width = config.get('Width')
 
-    def process(self):
-        pprint.pprint(self.calculation.generate_data())
+    def process(self, **kwargs):
+        if self.table:
+            l = self.calculation.generate_data()
+            if len(l) == 0:
+                print("No result")
+            else:
+                first = l[0].keys()
+                header = ""
+                for h in first:
+                    header += ("{:<" + str(self.width) + "}").format(h)
+
+                print()
+                print((len(first) * self.width) * "=")
+                print(header)
+                print((len(first) * self.width) * "=")
+                for r in l:
+                    row = ""
+                    for h in first:
+                        v = r[h]
+                        if len(v) > self.width:
+                            v = v[0:self.width]
+                        row += ("{:<" + str(self.width) + "}").format(v)
+                    print(row)
+                print((len(first) * self.width) * "=")
+                print()
+        else:
+            print()
+            pprint.pprint(self.calculation.generate_data())
+            print()
 
 
 class SimpleReportToFile(ReportLayer):
@@ -183,7 +241,7 @@ class SimpleReportToFile(ReportLayer):
         self.calculation = config['Calculation_name']
         self.output_file = config['Output_file']
 
-    def process(self):
+    def process(self, **kwargs):
         data = self.calculations[self.calculation].generate_data()
         header = ""
         if len(data) > 0:
