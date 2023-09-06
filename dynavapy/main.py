@@ -1,11 +1,14 @@
 import argparse
 import json
 import core
+import logging
 
 if __name__ == '__main__':
 
     parser = argparse.ArgumentParser()
     parser.add_argument('-c', "--Config", help="Path to config file")
+    parser.add_argument('-r', "--Report", default=None, help="Report to process")
+    parser.add_argument('-p', "--Period", default=None, help="Period")
     args = parser.parse_args()
 
     if args.Config:
@@ -13,15 +16,20 @@ if __name__ == '__main__':
         f = open(args.Config)
         json = json.load(f)
 
-        print("Setting up Application: " + json['Application']['Class'])
+        if args.Report:
+            json['Application']['Report'] = args.Report.split(",")
+
+        if args.Period:
+            json['Application']['Period'] = args.Period
+
         app_class = getattr(core, json['Application']['Class'])
         app = app_class()
         app.setup(json)
 
-        print('Running application...')
+        logging.info('Running application...')
         app.run()
-        print("Application shutting down...")
+        logging.info("Application shutting down...")
         app.close()
-        print("Finished.")
+        logging.info("Finished.")
 
 
