@@ -3,6 +3,7 @@ import xlsxwriter
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
 from core import ReportLayer
+import logging
 
 
 class TeleiSpecReport(ReportLayer):
@@ -31,7 +32,7 @@ class TeleiSpecReport(ReportLayer):
 
         file_name = self.output_path + "/TeleiSpec" + period + ".xlsx"
 
-        print("Writing", file_name, " ...")
+        logging.info("Writing %s...", file_name)
 
         workbook = xlsxwriter.Workbook(file_name)
         worksheet = workbook.add_worksheet()
@@ -104,4 +105,4 @@ class TeleiSpecReport(ReportLayer):
         print()
         """
         workbook.close()
-        print("Workbook written")
+        logging.info("Workbook written")

@@ -1,5 +1,6 @@
 import mysql.connector
 import pprint
+import logging
 
 
 class DBFacade:
@@ -26,8 +27,7 @@ class MockDBFacade(DBFacade):
         super().__init__(host, user, password, database, name)
 
     def select(self, sql):
-        print("SQL: " + sql)
-        print()
+        logging.debug("SQL: %s", sql)
         return [
             {"Col1": "Value1",
              "Col2": "Value2",
@@ -116,21 +116,36 @@ class Application:
         self.period = None
 
     def setup(self, config):
+        # setup logging
+        dbg_level = getattr(logging, config['Application']['DebugLevel'].upper(), None)
+        if not isinstance(dbg_level, int):
+            raise ValueError('Invalid log level defined!')
+
+        log_format = '%(asctime)s %(levelname)s: %(message)s'
+        if config['Application']['Logfile'] != "":
+            f_name = config['Application']['Logfile']
+            logging.basicConfig(filename=f_name,format=log_format, level=dbg_level, encoding='utf-8')
+        else:
+            logging.basicConfig(format=log_format, level=dbg_level, encoding='utf-8')
+
+        logging.info("========================================= System start=========================================")
+        logging.info("Application class: %s", config['Application']['Class'])
+
         db_list = config['Databases']
         for db_conf in db_list:
             module = __import__(db_conf['Module'])
             db_class = getattr(module, db_conf['Class'])
             db = db_class(db_conf['Host'], db_conf['User'], db_conf['Password'], db_conf['Database'], db_conf['Name'])
-            print("Connecting to", db.name + "...")
+            logging.info("Connecting to %s...", db.name)
             db.connect()
-            print("Connected")
+            logging.info("Connected")
             self.dbs[db.name] = db
 
         calculation_list = config['Calculations']
         for c in calculation_list:
             module = __import__(c['Module'])
             calculation_class = getattr(module, c['Class'])
-            print("Setting upp Calculation class: ", c['Class'])
+            logging.info("Setting upp Calculation class: %s", c['Class'])
             calculation = calculation_class(c['Name'])
             calculation.setup(self.dbs, c)
             self.calculations[calculation.name] = calculation
@@ -139,7 +154,7 @@ class Application:
         for r in report_list:
             module = __import__(r['Module'])
             report_class = getattr(module, r['Class'])
-            print("Setting upp Report class: ", r['Class'])
+            logging.info("Setting upp Report class: %s", r['Class'])
             report = report_class(r['Name'])
             report.setup(self.calculations, r)
             self.reports[report.name] = report
@@ -167,16 +182,14 @@ class Application:
         if self.report:
             for report_name in self.report:
                 r = self.reports[report_name]
-                print("Processing report: ", r.name)
-                print()
+                logging.info("Processing report: %s", r.name)
                 if self.period:
                     params = {"period": self.period}
                     r.process(**params)
                 else:
                     r.process()
-                print()
         else:
-            print("Could not find any report to process!")
+            logging.warning("Could not find any report to process!")
 
     def close(self):
         for db in self.dbs.values():
@@ -207,9 +220,9 @@ class SimpleReportToConsole(ReportLayer):
                 for h in first:
                     header += ("{:<" + str(self.width) + "}").format(h)
 
-                print((len(first) * self.width) * "=")
-                print(header)
-                print((len(first) * self.width) * "=")
+                logging.info((len(first) * self.width) * "=")
+                logging.info(header)
+                logging.info((len(first) * self.width) * "=")
                 for r in l:
                     row = ""
                     for h in first:
@@ -217,12 +230,10 @@ class SimpleReportToConsole(ReportLayer):
                         if len(v) > self.width:
                             v = v[0:self.width]
                         row += ("{:<" + str(self.width) + "}").format(v)
-                    print(row)
-                print((len(first) * self.width) * "=")
+                    logging.info(row)
+                logging.info((len(first) * self.width) * "=")
         else:
-            print()
-            pprint.pprint(self.calculation.generate_data())
-            print()
+            logging.info(pprint.pprint(self.calculation.generate_data()))
 
 
 class SimpleReportToFile(ReportLayer):

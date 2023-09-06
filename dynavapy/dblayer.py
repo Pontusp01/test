@@ -1,5 +1,6 @@
 from core import CalculationLayer
 from core import DBFacade
+import logging
 
 
 class AggregateMockDB(DBFacade):
@@ -7,7 +8,7 @@ class AggregateMockDB(DBFacade):
         super().__init__(host, user, password, database, name)
 
     def select(self, sql):
-        print("SQL: " + sql)
+        logging.debug("SQL: %s", sql)
         print()
         return [
             {"PromisId": 800260,

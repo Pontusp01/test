@@ -1,6 +1,7 @@
 import argparse
 import json
 import core
+import logging
 
 if __name__ == '__main__':
 
@@ -21,17 +22,14 @@ if __name__ == '__main__':
         if args.Period:
             json['Application']['Period'] = args.Period
 
-        print("Setting up Application: " + json['Application']['Class'])
         app_class = getattr(core, json['Application']['Class'])
         app = app_class()
         app.setup(json)
 
-        print()
-        print('Running application...')
+        logging.info('Running application...')
         app.run()
-        print()
-        print("Application shutting down...")
+        logging.info("Application shutting down...")
         app.close()
-        print("Finished.")
+        logging.info("Finished.")
 
 
