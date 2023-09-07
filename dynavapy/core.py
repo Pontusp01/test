@@ -337,11 +337,16 @@ class WebApplication(Application):
         global web_application
 
         web_application = self
-        web_root = self.web_root
+
         a = config['Application']
         if a.get('WebhandlerModule') and a.get('WebhandlerClass'):
             m = __import__(a['WebhandlerModule'])
             self.web_handler_class = getattr(m, a['WebhandlerClass'])
+        if a.get('WebRoot'):
+            self.web_root = os.getcwd() + "/" + a['WebRoot']
+
+        web_root = self.web_root
+
 
     def run(self):
         # web_server = HTTPServer((self.http_host, self.http_port), WebHandler)
