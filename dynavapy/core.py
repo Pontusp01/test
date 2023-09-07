@@ -1,6 +1,11 @@
+import os
+
 import mysql.connector
 import pprint
 import logging
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from socketserver import ThreadingMixIn
+import threading
 
 
 class DBFacade:
@@ -275,12 +280,86 @@ class SimpleReportToFile(ReportLayer):
             f.close()
 
 
+class WebHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+
+        url = self.path
+        if url.startswith('/api/'):
+            self.process_api_calls(url[5:])
+        else:
+            if url == '/':
+                f = 'index.html'
+            else:
+                if '?' in url:
+                    f, params = url.split('?')
+                else:
+                    f = url
+
+            self.process_static_page(f)
+
+        return
+
+    def process_static_page(self, f):
+        global web_root
+        fp = web_root + "/" + f
+        if os.path.exists(fp):
+            self.send_response(200)
+            self.send_header("Content-type", "text/html")
+            self.end_headers()
+            with open(fp, 'rb') as fh:
+                self.wfile.write(fh.read())
+        else:
+            self.send_response(404)
+
+    def process_api_calls(self, url):
+        logging.info("Api call: %s", url)
+
+
+class ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
+    pass
+
+
+web_root = None
+web_application = None
+
+
 class WebApplication(Application):
     def __init__(self):
         super().__init__()
+        self.http_port = 8080
+        self.http_host = "127.0.0.1"
+        self.web_root = os.getcwd() + "/web"
+        self.web_handler_class = WebHandler
 
     def setup(self, config):
-        super().setup()
+        super().setup(config)
+        global web_root
+        global web_application
+
+        web_application = self
+        web_root = self.web_root
+        a = config['Application']
+        if a.get('WebhandlerModule') and a.get('WebhandlerClass'):
+            m = __import__(a['WebhandlerModule'])
+            self.web_handler_class = getattr(m, a['WebhandlerClass'])
 
     def run(self):
-        pass
+        # web_server = HTTPServer((self.http_host, self.http_port), WebHandler)
+        # logging.info("Webserver started: http://%s:%s", self.http_host, str(self.http_port))
+
+        # try:
+        #    web_server.serve_forever()
+        # except KeyboardInterrupt:
+        #    pass
+
+        # web_server.server_close()
+        # logging.info("Webserver stopped.")
+
+        web_server = ThreadedHTTPServer((self.http_host, self.http_port), self.web_handler_class)
+        logging.info("Webserver started: http://%s:%s", self.http_host, str(self.http_port))
+        try:
+            web_server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
