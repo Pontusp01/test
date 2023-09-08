@@ -1,8 +1,148 @@
-<html>
-<head>
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- Required meta tags -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 
-</head>
-<body>
-	Index page
-</body>
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="/thirdparty/bootstrap-4.6.2-dist/css/bootstrap.min.css"  crossorigin="anonymous">
+
+
+    <title>Dynava Web</title>
+    <script type="application/javascript">
+      var reportTypes = {}
+
+      async function populateReportTypes() {
+        var s = document.getElementById('report_types');
+        const resp = await fetch("/api/report/types");
+        const list = await resp.json();
+        for (var i = 0; i < list.length; i++) {
+          var l = list[i];
+          reportTypes[l.name] = l;
+          var r = s.add(new Option(l.name));
+        }
+      }
+
+
+      async function populateReports() {
+        var t = document.getElementById('reports_table');
+        const resp = await fetch("/api/report");
+        const list = await resp.json();
+        for (var i = 0; i < list.length; i++) {
+          var l = list[i];
+          var r = t.tBodies[0].insertRow();
+          r.insertCell().innerHTML = l.name;
+          r.insertCell().innerHTML = l.modified;
+        }
+      }
+
+      function populatePage() {
+        populateReportTypes();
+        populateReports();
+      }
+
+      function onReportSelect(s) {
+        paramList = [];
+        if (s.value != "") {
+          paramList = reportTypes[s.value].parameters;
+        }
+        t = document.getElementById('parameters_table');
+        newBody = document.createElement('tbody');
+        t.tBodies[0] = newBody;
+        var tb = t.tBodies[0];
+        t.removeChild(tb);
+        t.appendChild(newBody);
+
+        for (var i = 0; i < paramList.length; i++) {
+          r = newBody.insertRow();
+          p = paramList[i];
+          r.insertCell().innerHTML = p.name;
+          input = document.createElement('input');
+          input.className = "form-control form-control-sm";
+          r.insertCell().appendChild(input);
+        }
+      }
+
+    </script>
+  </head>
+  <body onload="populatePage()">
+    <nav class="navbar navbar-expand-lg navbar-light bg-light">
+      <a class="navbar-brand" href="#">Dynava</a>
+      <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <ul class="nav navbar navbar-nav mr-auto" role="tablist">
+          <li class="nav-item">
+            <a class="nav-link" href="#reports" data-toggle="tab">Rapporter</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#createreport" data-toggle="tab">Skapa rapport</a>
+          </li>
+        </ul>
+      </div>
+    </nav>
+
+    <div class="container mt-4">
+      <div class="tab-content" id="tabcontent">
+        <div class="tab-pane fade" id="reports">
+            <div>
+              <div class="table-responsive">
+                <table id="reports_table" class="table">
+                  <thead>
+                    <tr>
+                      <th>Namn</th><th>Skapad</th>
+                    </tr>
+
+                  </thead>
+                  <tbody>
+
+                  </tbody>
+                </table>
+                </div>
+              </div>
+        </div>
+       <div class="tab-pane fade" id="createreport">
+         <div>
+           <form>
+              <div class="row">
+                <div class="form-group col-md-4">
+                  <label>Rapporttyp</label>
+                  <select class="form-control p-2" id="report_types" onchange="onReportSelect(this);">
+                    <option value=""></option>
+                  </select>
+                </div>
+                <div class="form-group col-md-6">
+                  <label>Parametrar</label>
+                  <table class="table table-sm" id="parameters_table">
+                    <thead>
+                      <tr>
+                        <th>Namn</th>
+                        <th>Värde</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+
+                    </tbody>
+
+                  </table>
+                </div>
+                <div class="col-md-2 my-auto ml-auto">
+                  <button type="button" class="btn btn-primary">Skapa</button>
+                </div>
+              </div>
+           </form>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.slim.min.js" integrity="sha384-DfXdz2htPH0lsSSs5nCTpuj/zy4C+OGpamoFVy38MVBnE+IbbVYUew+OrCXaRkfj" crossorigin="anonymous"></script>
+    <script src="thirdparty/bootstrap-4.6.2-dist/js/bootstrap.bundle.min.js"  crossorigin="anonymous"></script>
+
+  </body>
 </html>

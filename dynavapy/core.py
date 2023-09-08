@@ -104,9 +104,13 @@ class ReportLayer:
         self.name = name
         self.calculations = {}
         self.calculation = None
+        self.parameters = []
 
     def setup(self, calculations, config):
         self.calculation = calculations[config['CalculationName']]
+
+    def get_parameters(self):
+        return self.parameters
 
     def process(self, **kwargs):
         pass
@@ -119,6 +123,7 @@ class Application:
         self.reports = {}
         self.report = None
         self.period = None
+        self.output_path = None
 
     def setup(self, config):
         # setup logging
@@ -165,6 +170,7 @@ class Application:
             self.reports[report.name] = report
 
         a = config['Application']
+        self.output_path = a['OutputPath']
         if a.get('Report'):
             self.report = config['Application']['Report']
 
@@ -285,7 +291,7 @@ class WebHandler(BaseHTTPRequestHandler):
 
         url = self.path
         if url.startswith('/api/'):
-            self.process_api_calls(url[5:])
+            self.process_api_calls(url[5:], 'GET')
         else:
             if url == '/':
                 f = 'index.html'
@@ -299,20 +305,30 @@ class WebHandler(BaseHTTPRequestHandler):
 
         return
 
+    def do_POST(self):
+        url = self.path
+        if url.startswith('/api/'):
+            self.process_api_calls(url[5:], 'POST')
+        else:
+            self.send_response(501)
+
     def process_static_page(self, f):
         global web_root
         fp = web_root + "/" + f
         if os.path.exists(fp):
             self.send_response(200)
-            self.send_header("Content-type", "text/html")
+            if f.endswith('.html'):
+                self.send_header("Content-type", "text/html")
+            elif f.endswith('.js'):
+                self.send_header("Content-type", "text/javascript")
             self.end_headers()
             with open(fp, 'rb') as fh:
                 self.wfile.write(fh.read())
         else:
             self.send_response(404)
 
-    def process_api_calls(self, url):
-        logging.info("Api call: %s", url)
+    def process_api_calls(self, url, method):
+        logging.info("Api call: %s %s", method, url)
 
 
 class ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
@@ -346,7 +362,6 @@ class WebApplication(Application):
             self.web_root = os.getcwd() + "/" + a['WebRoot']
 
         web_root = self.web_root
-
 
     def run(self):
         # web_server = HTTPServer((self.http_host, self.http_port), WebHandler)
