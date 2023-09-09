@@ -7,7 +7,7 @@
 
     <!-- Bootstrap CSS -->
     <link rel="stylesheet" href="/thirdparty/bootstrap-4.6.2-dist/css/bootstrap.min.css"  crossorigin="anonymous">
-
+    <script src="https://kit.fontawesome.com/a4f8cec6ae.js" crossorigin="anonymous"></script>
 
     <title>Dynava Web</title>
     <script type="application/javascript">
@@ -27,14 +27,50 @@
 
       async function populateReports() {
         var t = document.getElementById('reports_table');
+
+        var tb = t.tBodies[0];
+        t.removeChild(tb);
+        newBody = document.createElement('tbody');
+        t.appendChild(newBody);
+
         const resp = await fetch("/api/report");
         const list = await resp.json();
         for (var i = 0; i < list.length; i++) {
           var l = list[i];
           var r = t.tBodies[0].insertRow();
-          r.insertCell().innerHTML = l.name;
+          a = document.createElement('a');
+          a.href = "#";
+          a.setAttribute('onclick', 'downloadReport(\'' + l.name + '\'); return false;');
+          a.innerHTML = l.name;
+          r.insertCell().appendChild(a);
           r.insertCell().innerHTML = l.modified;
+          a = document.createElement('a');
+          a.href = "#";
+          a.setAttribute('onclick', 'deleteReport(\'' + l.name + '\'); return false;');
+          a.innerHTML = '<i class="fa-solid fa-trash" style="color: #9197a1;"></i>';
+          r.insertCell().appendChild(a);
         }
+      }
+
+      function downloadReport(fname) {
+        console.log('Download report: ' + fname);
+        url = '/api/report/details?name=' + fname
+        window.open(url);
+      }
+
+      async function deleteReport(fname) {
+        console.log('Delete report: ' + fname);
+        req = {
+          method: 'DELETE',
+         }
+         url = '/api/report/details?name=' + fname
+         const resp = await fetch(url, req);
+         if (!resp.ok) {
+          console.log("Delete report failed!");
+         } else {
+          populateReports();
+         }
+
       }
 
       function populatePage() {
@@ -48,10 +84,10 @@
           paramList = reportTypes[s.value].parameters;
         }
         t = document.getElementById('parameters_table');
-        newBody = document.createElement('tbody');
-        t.tBodies[0] = newBody;
+
         var tb = t.tBodies[0];
         t.removeChild(tb);
+        newBody = document.createElement('tbody');
         t.appendChild(newBody);
 
         for (var i = 0; i < paramList.length; i++) {
@@ -61,6 +97,52 @@
           input = document.createElement('input');
           input.className = "form-control form-control-sm";
           r.insertCell().appendChild(input);
+        }
+      }
+
+      async function startReport(report) {
+        json = JSON.stringify(report);
+        console.log("Starting report: " + json);
+        req = {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: json
+         }
+         const resp = await fetch('/api/report', req);
+         if (!resp.ok) {
+          console.log("Request failed: " + resp.status);
+          document.getElementById('createreportalertfailed').classList.remove('d-none');
+          setTimeout(() => {
+            document.getElementById('createreportalertfailed').classList.add('d-none');
+          }, 5000);
+         } else {
+          const data = resp.json();
+          console.log("Report result: " + resp.ok + " - " + resp.status);
+          document.getElementById('createreportalert').classList.remove('d-none');
+          setTimeout(() => {
+            document.getElementById('createreportalert').classList.add('d-none');
+          }, 5000);
+
+          populateReports();
+         }
+      }
+
+      function onStartReport() {
+        report = {};
+        report.parameters = {};
+        name = document.getElementById("report_types").value;
+        if (name != "") {
+          report.name = name;
+          rows = document.getElementById("parameters_table").tBodies[0].rows;
+          for (var i = 0; i < rows.length; i++) {
+            r = rows[i];
+            n = r.cells[0].innerHTML;
+            v = r.cells[1].firstChild.value;
+            if (v != "") {
+              report.parameters[n] = v;
+            }
+          }
+          startReport(report);
         }
       }
 
@@ -93,7 +175,7 @@
                 <table id="reports_table" class="table">
                   <thead>
                     <tr>
-                      <th>Namn</th><th>Skapad</th>
+                      <th>Namn</th><th>Skapad</th><th></th>
                     </tr>
 
                   </thead>
@@ -130,8 +212,14 @@
                   </table>
                 </div>
                 <div class="col-md-2 my-auto ml-auto">
-                  <button type="button" class="btn btn-primary">Skapa</button>
+                  <button type="button" class="btn btn-primary" onclick="onStartReport()">Skapa</button>
                 </div>
+              </div>
+              <div id="createreportalert" class="alert alert-success d-none">
+                Rapport skapad!
+              </div>
+              <div id="createreportalertfailed" class="alert alert-warning d-none">
+                Misslyckades att skapa rapport!
               </div>
            </form>
           </div>

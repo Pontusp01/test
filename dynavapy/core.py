@@ -6,6 +6,8 @@ import logging
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
 import threading
+from urllib.parse import urlparse
+from urllib.parse import parse_qs
 
 
 class DBFacade:
@@ -290,29 +292,45 @@ class WebHandler(BaseHTTPRequestHandler):
     def do_GET(self):
 
         url = self.path
-        if url.startswith('/api/'):
-            self.process_api_calls(url[5:], 'GET')
+        parsed_url = urlparse(url)
+        path = parsed_url.path
+        params = parse_qs(parsed_url.query)
+        if path.startswith('/api/'):
+
+            self.process_api_calls(path[5:], params, 'GET')
         else:
-            if url == '/':
+            if path == '/':
                 f = 'index.html'
             else:
-                if '?' in url:
-                    f, params = url.split('?')
-                else:
-                    f = url
+                f = path
 
-            self.process_static_page(f)
+            self.process_static_page(f, params)
 
         return
 
     def do_POST(self):
+
         url = self.path
-        if url.startswith('/api/'):
-            self.process_api_calls(url[5:], 'POST')
+        parsed_url = urlparse(url)
+        path = parsed_url.path
+        params = parse_qs(parsed_url.query)
+        if path.startswith('/api/'):
+            self.process_api_calls(path[5:], params, 'POST')
         else:
             self.send_response(501)
 
-    def process_static_page(self, f):
+    def do_DELETE(self):
+
+        url = self.path
+        parsed_url = urlparse(url)
+        path = parsed_url.path
+        params = parse_qs(parsed_url.query)
+        if path.startswith('/api/'):
+            self.process_api_calls(path[5:], params, 'DELETE')
+        else:
+            self.send_response(501)
+
+    def process_static_page(self, f, params):
         global web_root
         fp = web_root + "/" + f
         if os.path.exists(fp):
@@ -327,7 +345,7 @@ class WebHandler(BaseHTTPRequestHandler):
         else:
             self.send_response(404)
 
-    def process_api_calls(self, url, method):
+    def process_api_calls(self, url, params, method):
         logging.info("Api call: %s %s", method, url)
 
 
