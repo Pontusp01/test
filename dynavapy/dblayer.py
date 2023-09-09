@@ -126,6 +126,7 @@ class EBS_CDR(CalculationLayer):
 
         sql += where
 
+
         if group_by:
             sql += " GROUP BY " + group_by
 
