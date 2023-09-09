@@ -1,6 +1,13 @@
+import os
+
 import mysql.connector
 import pprint
 import logging
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from socketserver import ThreadingMixIn
+import threading
+from urllib.parse import urlparse
+from urllib.parse import parse_qs
 
 
 class DBFacade:
@@ -99,9 +106,13 @@ class ReportLayer:
         self.name = name
         self.calculations = {}
         self.calculation = None
+        self.parameters = []
 
     def setup(self, calculations, config):
         self.calculation = calculations[config['CalculationName']]
+
+    def get_parameters(self):
+        return self.parameters
 
     def process(self, **kwargs):
         pass
@@ -114,6 +125,7 @@ class Application:
         self.reports = {}
         self.report = None
         self.period = None
+        self.output_path = None
 
     def setup(self, config):
         # setup logging
@@ -160,6 +172,7 @@ class Application:
             self.reports[report.name] = report
 
         a = config['Application']
+        self.output_path = a['OutputPath']
         if a.get('Report'):
             self.report = config['Application']['Report']
 
@@ -275,12 +288,116 @@ class SimpleReportToFile(ReportLayer):
             f.close()
 
 
+class WebHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+
+        url = self.path
+        parsed_url = urlparse(url)
+        path = parsed_url.path
+        params = parse_qs(parsed_url.query)
+        if path.startswith('/api/'):
+
+            self.process_api_calls(path[5:], params, 'GET')
+        else:
+            if path == '/':
+                f = 'index.html'
+            else:
+                f = path
+
+            self.process_static_page(f, params)
+
+        return
+
+    def do_POST(self):
+
+        url = self.path
+        parsed_url = urlparse(url)
+        path = parsed_url.path
+        params = parse_qs(parsed_url.query)
+        if path.startswith('/api/'):
+            self.process_api_calls(path[5:], params, 'POST')
+        else:
+            self.send_response(501)
+
+    def do_DELETE(self):
+
+        url = self.path
+        parsed_url = urlparse(url)
+        path = parsed_url.path
+        params = parse_qs(parsed_url.query)
+        if path.startswith('/api/'):
+            self.process_api_calls(path[5:], params, 'DELETE')
+        else:
+            self.send_response(501)
+
+    def process_static_page(self, f, params):
+        global web_root
+        fp = web_root + "/" + f
+        if os.path.exists(fp):
+            self.send_response(200)
+            if f.endswith('.html'):
+                self.send_header("Content-type", "text/html")
+            elif f.endswith('.js'):
+                self.send_header("Content-type", "text/javascript")
+            self.end_headers()
+            with open(fp, 'rb') as fh:
+                self.wfile.write(fh.read())
+        else:
+            self.send_response(404)
+
+    def process_api_calls(self, url, params, method):
+        logging.info("Api call: %s %s", method, url)
+
+
+class ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
+    pass
+
+
+web_root = None
+web_application = None
+
+
 class WebApplication(Application):
     def __init__(self):
         super().__init__()
+        self.http_port = 8080
+        self.http_host = "127.0.0.1"
+        self.web_root = os.getcwd() + "/web"
+        self.web_handler_class = WebHandler
 
     def setup(self, config):
-        super().setup()
+        super().setup(config)
+        global web_root
+        global web_application
+
+        web_application = self
+
+        a = config['Application']
+        if a.get('WebhandlerModule') and a.get('WebhandlerClass'):
+            m = __import__(a['WebhandlerModule'])
+            self.web_handler_class = getattr(m, a['WebhandlerClass'])
+        if a.get('WebRoot'):
+            self.web_root = os.getcwd() + "/" + a['WebRoot']
+
+        web_root = self.web_root
 
     def run(self):
-        pass
+        # web_server = HTTPServer((self.http_host, self.http_port), WebHandler)
+        # logging.info("Webserver started: http://%s:%s", self.http_host, str(self.http_port))
+
+        # try:
+        #    web_server.serve_forever()
+        # except KeyboardInterrupt:
+        #    pass
+
+        # web_server.server_close()
+        # logging.info("Webserver stopped.")
+
+        web_server = ThreadedHTTPServer((self.http_host, self.http_port), self.web_handler_class)
+        logging.info("Webserver started: http://%s:%s", self.http_host, str(self.http_port))
+        try:
+            web_server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+

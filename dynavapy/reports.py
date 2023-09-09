@@ -15,6 +15,7 @@ class TeleiSpecReport(ReportLayer):
         self.promis_ids_3 = [800809]
         self.output_path = None
         self.promis_data = None
+        self.parameters = [{'name': 'period'}]
 
     def setup(self, calculations, config):
         super().setup(calculations, config)
