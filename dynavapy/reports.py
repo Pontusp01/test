@@ -48,7 +48,7 @@ class TeleiSpecReport(ReportLayer):
         worksheet.write(1, 6, "Belopp")
 
         params['promis_id'] = self.promis_ids_1
-        params['comp_code'] = 'TELEI'
+        params['comp_code'] = ['TELEI']
         params['group_by'] = "PromisId"
         params['period'] = period
         data = self.calculation.generate_data(**params)
@@ -169,5 +169,95 @@ class TeleiSpecReport(ReportLayer):
         print(data)
         print()
         """
+        workbook.close()
+        logging.info("Workbook written")
+
+
+class ValitiveReport(ReportLayer):
+
+    def __init__(self, name):
+        super().__init__(name)
+        self.comp_codes = ['AHHAA','AHHAV','AHHA1','AHHA2','AHHAQ']
+        self.output_path = None
+        self.promis_data = None
+        self.parameters = [{'name': 'period'}]
+
+    def setup(self, calculations, config):
+        super().setup(calculations, config)
+        self.output_path = config['OutputPath']
+        self.promis_data = config['PromisData']
+
+    def process(self, **kwargs):
+        params = kwargs
+
+        if not params.get('period'):
+            d = datetime.today() - relativedelta(months=1)
+            period = d.strftime("%Y%m")
+        else:
+            period = params['period']
+
+        file_name = self.output_path + "/faktureringValitiveFlarda" + period + ".xlsx"
+
+        logging.info("Writing %s...", file_name)
+
+        workbook = xlsxwriter.Workbook(file_name)
+        worksheet = workbook.add_worksheet()
+        worksheet.write(0, 0, "Sammanfattning Valitive/Flärda " + period)
+
+        worksheet.write(1, 0, "Kundnr")
+        worksheet.write(1, 1, "Kundnr(T)")
+        worksheet.write(1, 2, "Artikel")
+        worksheet.write(1, 3, "Artikel(T)")
+        worksheet.write(1, 4, "Period")
+        worksheet.write(1, 5, "Totalt Belopp")
+        worksheet.write(1, 6, "Promis")
+        worksheet.write(1, 7, "Promis(T)")
+        worksheet.write(1, 8, "Antal")
+        worksheet.write(1, 9, "@pris")
+        worksheet.write(1, 10, "inkl.moms")
+
+        num_format = workbook.add_format({'num_format': '#,##0.00'})
+
+        params['comp_code'] = self.comp_codes
+        params['group_by'] = "CompCode, PromisId, DelPeriod"
+        params['period'] = period
+        data = self.calculation.generate_data(**params)
+
+        row = 2
+        for r in data:
+
+            antalSamtal = r['Antalsamtal']
+            promis_id = r['PromisId']
+            belopp = r['belopp']
+            del_period = r['DelPeriod']
+            if str(promis_id) in self.promis_data.keys():
+                pdata = self.promis_data[str(promis_id)]
+                price = pdata['price']
+                article = pdata['article']
+                article_text = pdata['article_text']
+                text = pdata['text']
+                customer_no = pdata['customer_no']
+                operator = pdata['operator']
+
+                belopp = float(antalSamtal) * price
+                incl_vat = belopp*1.25
+
+                worksheet.write(row, 0, customer_no)
+                worksheet.write(row, 1, operator)
+                worksheet.write(row, 2, article)
+                worksheet.write(row, 3, article_text)
+                worksheet.write(row, 4, del_period)
+                worksheet.write(row, 5, belopp)
+                worksheet.write(row, 6, promis_id)
+                worksheet.write(row, 7, text)
+                worksheet.write(row, 8, antalSamtal)
+                worksheet.write(row, 9, price)
+                worksheet.write(row, 10, incl_vat, num_format)
+
+                row += 1
+
+        row += 2
+        worksheet.write(row, 0, " ")
+
         workbook.close()
         logging.info("Workbook written")
