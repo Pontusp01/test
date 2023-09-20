@@ -60,7 +60,7 @@ class AggregatedData(CalculationLayer):
 
         if promis_id:
             t = ",".join([str(elem) for elem in promis_id])
-            sql += "AND PromisId in (" + t + ")"
+            sql += " AND PromisId in (" + t + ")"
 
         if group_by:
             sql += " GROUP BY " + group_by

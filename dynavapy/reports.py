@@ -50,6 +50,7 @@ class TeleiSpecReport(ReportLayer):
         params['promis_id'] = self.promis_ids_1
         params['comp_code'] = 'TELEI'
         params['group_by'] = "PromisId"
+        params['period'] = period
         data = self.calculation.generate_data(**params)
 
         row = 2
@@ -85,6 +86,7 @@ class TeleiSpecReport(ReportLayer):
         params['promis_id'] = self.promis_ids_2
         params['comp_code'] = 'TELEI'
         params['group_by'] = "PromisId"
+        params['period'] = period
         data = self.calculation.generate_data(**params)
 
         """
