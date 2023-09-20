@@ -64,11 +64,15 @@ class TeleiSpecReport(ReportLayer):
             worksheet.write(row, 1, "Telei")
             promis_id = r['PromisId']
             pdata = self.promis_data[str(promis_id)]
+            price = pdata['price']
+            antalSamtal = r['Antalsamtal']
+            belopp = r['belopp']
+            belopp = round(float(antalSamtal) * price)
             worksheet.write(row, 2, pdata['article'])
             worksheet.write(row, 3, pdata['text'])
             worksheet.write(row, 5, pdata['price'])
             worksheet.write(row, 4, r['Antalsamtal'])
-            worksheet.write(row, 6, r['belopp'])
+            worksheet.write(row, 6, belopp)
             row += 1
 
         row += 2
@@ -88,6 +92,64 @@ class TeleiSpecReport(ReportLayer):
         params['group_by'] = "PromisId"
         params['period'] = period
         data = self.calculation.generate_data(**params)
+
+        row += 1
+        for r in data:
+            promis_id = r['PromisId']
+            belopp = r['belopp']
+            antalSamtal = r['Antalsamtal']
+            pdata = self.promis_data[str(promis_id)]
+            price = None
+            if pdata:
+                worksheet.write(row, 0, pdata['text'])
+                price = pdata['price']
+                belopp = round(float(antalSamtal) * price)
+
+            worksheet.write(row, 1, 'Telei')
+            worksheet.write(row, 2, pdata['article'])
+            if promis_id == '800800':
+                worksheet.write(row, 3, "118800 nummer upplysning")
+            elif promis_id == '800801':
+                worksheet.write(row, 3, "118801 nummer upplysning")
+            worksheet.write(row, 4, antalSamtal)
+            worksheet.write(row, 5, price)
+            worksheet.write(row, 6, belopp)
+            row += 1
+
+        row += 2
+        worksheet.write(row, 0, "118800 Kundtjänst " + period)
+        row += 1
+        worksheet.write(row, 0, "Tjänst")
+        worksheet.write(row, 1, "CompCode")
+        worksheet.write(row, 2, "Artikel deb.")
+        worksheet.write(row, 3, "Text på artikel")
+        worksheet.write(row, 4, "Antal")
+        worksheet.write(row, 5, "@pris")
+        worksheet.write(row, 6, "Belopp")
+
+        params['promis_id'] = self.promis_ids_3
+        params['comp_code'] = 'TELEI'
+        params['group_by'] = "PromisId"
+        params['period'] = period
+        data = self.calculation.generate_data(**params)
+
+        row += 1
+        for r in data:
+            belopp = r['belopp']
+            promis_id = r['PromisId']
+            pdata = self.promis_data[str(promis_id)]
+            price = pdata['price']
+
+            antalSamtal = r['Antalsamtal']
+            worksheet.write(row, 0, "118800 kundtjänst")
+            worksheet.write(row, 1, "Telei")
+            worksheet.write(row, 2, pdata['article'])
+            worksheet.write(row, 3, pdata['text'])
+            worksheet.write(row, 4, antalSamtal)
+            worksheet.write(row, 5, price)
+            belopp = round(float(antalSamtal)*price)
+            worksheet.write(row, 6, belopp)
+
 
         """
         print(data)
