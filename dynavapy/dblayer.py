@@ -56,11 +56,12 @@ class AggregatedData(CalculationLayer):
               "FROM aggregated_data.aggregated_data WHERE " \
               "Period = " + str(period) + " "
         if comp_code:
-            sql += " AND CompCode in ('" + comp_code + "')"
+            t = ",".join([f"'{elem}'" for elem in comp_code])
+            sql += " AND CompCode in (" + t + ")"
 
         if promis_id:
             t = ",".join([str(elem) for elem in promis_id])
-            sql += "AND PromisId in (" + t + ")"
+            sql += " AND PromisId in (" + t + ")"
 
         if group_by:
             sql += " GROUP BY " + group_by

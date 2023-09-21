@@ -3,6 +3,8 @@ import os
 import mysql.connector
 import pprint
 import logging
+import json
+
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
 import threading
@@ -64,18 +66,72 @@ class MySQLFacade(DBFacade):
         )
 
     def select(self, sql):
-        cur = self.connection.cursor()
-        cur.execute(sql)
         result = []
-        columns = tuple([d[0].decode('utf8') for d in cur.description])
+
+        cur = self.connection.cursor(dictionary=True)
+        cur.execute(sql)
+
         for row in cur:
-            result.append(dict(zip(columns, row)))
+            result.append(row)
 
         cur.close()
         return result
 
     def close(self):
         self.connection.close()
+
+
+class MySQLPoolFacade(DBFacade):
+    def __init__(self, host, user, password, database, name):
+        super().__init__(host, user, password, database, name)
+        self.pool_size = 3
+
+    def connect(self):
+
+        self.connection = mysql.connector.pooling.MySQLConnectionPool(pool_name=self.name,
+                                                                      pool_size=self.pool_size,
+                                                                      pool_reset_session=True,
+                                                                      host=self.host,
+                                                                      database=self.database,
+                                                                      user=self.user,
+                                                                      password=self.password)
+        conn = self.connection.get_connection()
+        if conn.is_connected():
+            db_info = conn.get_server_info()
+            cursor = conn.cursor()
+            cursor.execute("select database();")
+            record = cursor.fetchone()
+            logging.info("Connected to database: %s", record)
+            cursor.close()
+            conn.close()
+
+    def select(self, sql):
+        result = []
+        cur = None
+        conn = None
+
+        try:
+            conn = self.connection.get_connection()
+
+            cur = conn.cursor(dictionary=True)
+            cur.execute(sql)
+
+            for row in cur:
+                result.append(row)
+
+            cur.close()
+            return result
+        except mysql.connector.Error as e:
+            logging.warning("MySQL error: ", e)
+        finally:
+            if cur:
+                cur.close()
+            if conn:
+                conn.close()
+
+    def close(self):
+        pass
+        # self.connection.close()
 
 
 class CalculationLayer:
@@ -107,15 +163,33 @@ class ReportLayer:
         self.calculations = {}
         self.calculation = None
         self.parameters = []
+        self.private_data = {}
+        self.price_lists = []
 
     def setup(self, calculations, config):
         self.calculation = calculations[config['CalculationName']]
+        if 'ConfigFile' in config:
+            f = open(config['ConfigFile'])
+            c = json.load(f)
+            self.private_data = c['PrivateData']
+            self.price_lists = c['PriceLists']
 
     def get_parameters(self):
         return self.parameters
 
     def process(self, **kwargs):
         pass
+
+    def find_price_list(self, period):
+        current = None
+        for p in self.price_lists:
+            if not current:
+                current = p
+            else:
+                if p['StartPeriod'] < period:
+                    current = p
+
+        return current
 
 
 class Application:
@@ -286,6 +360,13 @@ class SimpleReportToFile(ReportLayer):
             f.write(h)
             f.write(t)
             f.close()
+
+
+class ConfigurationError(Exception):
+    def __init__(self, err_no, message):
+        self.err_no = err_no
+        self.message = message
+        super().__init__(self.message)
 
 
 class WebHandler(BaseHTTPRequestHandler):
