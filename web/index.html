@@ -80,6 +80,7 @@
 
       function onReportSelect(s) {
         document.getElementById('createreportalertfailed').classList.add('d-none');
+        document.getElementById('createreportalert').classList.add('d-none');
         paramList = [];
         if (s.value != "") {
           paramList = reportTypes[s.value].parameters;
@@ -95,9 +96,24 @@
           r = newBody.insertRow();
           p = paramList[i];
           r.insertCell().innerHTML = p.name;
-          input = document.createElement('input');
-          input.className = "form-control form-control-sm";
-          r.insertCell().appendChild(input);
+          t = "input";
+          if (p.type) {
+            t = p.type;
+          }
+          if (t == 'input') {
+            input = document.createElement('input');
+            input.className = "form-control form-control-sm";
+            r.insertCell().appendChild(input);
+          } else if (t == 'select') {
+            input = document.createElement('select');
+            input.className = "form-control form-control-sm";
+            if (p.data) {
+              for (var i = 0; i < p.data.length; i++) {
+                input.add(new Option(p.data[i], p.data[i]));
+              }
+            }
+            r.insertCell().appendChild(input);
+          }
         }
       }
 
@@ -117,19 +133,27 @@
             document.getElementById('createreportalertfailed').classList.remove('d-none');
             });
          } else {
-          const data = resp.json();
-          console.log("Report result: " + resp.ok + " - " + resp.status);
-          document.getElementById('createreportalert').classList.remove('d-none');
-          setTimeout(() => {
-            document.getElementById('createreportalert').classList.add('d-none');
-          }, 5000);
+          resp.json().then( result => {
+            console.log("Report result: " + resp.ok + " - " + resp.status);
 
+            pt = result.report_path.split("/")[1];
+
+            a = document.createElement('a');
+            a.href = "#";
+            a.setAttribute('onclick', 'downloadReport(\'' + pt + '\'); return false;');
+            a.innerHTML = pt;
+
+            document.getElementById('report_msg').innerHTML = "";
+            document.getElementById('report_msg').appendChild(a);
+            document.getElementById('createreportalert').classList.remove('d-none');
+          });
           populateReports();
          }
       }
 
       function onStartReport() {
         document.getElementById('createreportalertfailed').classList.add('d-none');
+        document.getElementById('createreportalert').classList.add('d-none');
         report = {};
         report.parameters = {};
         name = document.getElementById("report_types").value;
@@ -219,6 +243,7 @@
               </div>
               <div id="createreportalert" class="alert alert-success d-none text-center">
                 <p class="font-weight-bold">Rapport skapad!</p>
+                <span id="report_msg"></span>
               </div>
               <div id="createreportalertfailed" class="alert alert-warning d-none text-center">
                 <p class="font-weight-bold">Misslyckades att skapa rapport!</p>

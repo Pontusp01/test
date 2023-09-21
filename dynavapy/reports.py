@@ -16,7 +16,7 @@ class TeleiSpecReport(ReportLayer):
         self.promis_ids_3 = [800809]
         self.output_path = None
         self.promis_data = None
-        self.parameters = [{'name': 'period'}]
+        self.parameters = [{'name': 'period', 'type': 'select', 'data': self.generate_months()}]
 
     def setup(self, calculations, config):
         super().setup(calculations, config)
@@ -198,6 +198,8 @@ class TeleiSpecReport(ReportLayer):
         workbook.close()
         logging.info("Workbook written")
 
+        return file_name
+
 
 class ValitiveReport(ReportLayer):
 
@@ -206,7 +208,7 @@ class ValitiveReport(ReportLayer):
         self.comp_codes = ['AHHAA','AHHAV','AHHA1','AHHA2','AHHAQ']
         self.output_path = None
         self.promis_data = None
-        self.parameters = [{'name': 'period'}]
+        self.parameters = [{'name': 'period', 'type': 'select', 'data': self.generate_months()}]
 
     def setup(self, calculations, config):
         super().setup(calculations, config)
@@ -303,6 +305,8 @@ class ValitiveReport(ReportLayer):
         workbook.close()
         logging.info("Workbook written")
 
+        return file_name
+
 
 class TnorDivReport(ReportLayer):
 
@@ -313,7 +317,7 @@ class TnorDivReport(ReportLayer):
         self.promis_2 = [800260, 800261, 800262, 800263, 800268, 800269, 800270, 800809, 800810]
         self.output_path = None
         self.promis_data_1 = None
-        self.parameters = [{'name': 'period'}]
+        self.parameters = [{'name': 'period', 'type': 'select', 'data': self.generate_months()}]
         self.tariff_classes = [227, 226, 228, 231, 232, 233]
 
     def setup(self, calculations, config):
@@ -495,4 +499,5 @@ class TnorDivReport(ReportLayer):
         workbook.close()
         logging.info("Workbook written")
 
+        return file_name
 

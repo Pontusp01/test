@@ -4,6 +4,8 @@ import mysql.connector
 import pprint
 import logging
 import json
+from datetime import datetime
+from dateutil.relativedelta import relativedelta
 
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
@@ -179,7 +181,7 @@ class ReportLayer:
         return self.parameters
 
     def process(self, **kwargs):
-        pass
+        return None
 
     def find_price_list(self, period):
         current = None
@@ -191,6 +193,16 @@ class ReportLayer:
                     current = p
 
         return current
+
+    def generate_months(self):
+        arr = []
+        d = datetime.today()
+        for x in range(8):
+            d = d - relativedelta(months=1)
+            period = d.strftime("%Y%m")
+            arr.append(period)
+
+        return arr
 
 
 class Application:
@@ -323,6 +335,8 @@ class SimpleReportToConsole(ReportLayer):
         else:
             logging.info(pprint.pprint(self.calculation.generate_data()))
 
+        return None
+
 
 class SimpleReportToFile(ReportLayer):
     def __init__(self, name):
@@ -361,6 +375,7 @@ class SimpleReportToFile(ReportLayer):
             f.write(h)
             f.write(t)
             f.close()
+        return self.output_file
 
 
 class ConfigurationError(Exception):
