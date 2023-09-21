@@ -129,6 +129,7 @@
       }
 
       function onStartReport() {
+        document.getElementById('createreportalertfailed').classList.add('d-none');
         report = {};
         report.parameters = {};
         name = document.getElementById("report_types").value;

@@ -160,14 +160,15 @@ class MockCalculation(CalculationLayer):
 class ReportLayer:
     def __init__(self, name):
         self.name = name
-        self.calculations = {}
-        self.calculation = None
+        self.calculations = []
         self.parameters = []
         self.private_data = {}
         self.price_lists = []
 
     def setup(self, calculations, config):
-        self.calculation = calculations[config['CalculationName']]
+        a = config['CalculationNames'].split(",")
+        for elem in a:
+            self.calculations.append(calculations[elem])
         if 'ConfigFile' in config:
             f = open(config['ConfigFile'])
             c = json.load(f)
@@ -298,7 +299,7 @@ class SimpleReportToConsole(ReportLayer):
 
     def process(self, **kwargs):
         if self.table:
-            l = self.calculation.generate_data()
+            l = self.calculations[0].generate_data()
             if len(l) == 0:
                 print("No result")
             else:
@@ -337,7 +338,7 @@ class SimpleReportToFile(ReportLayer):
         self.output_file = config['Output_file']
 
     def process(self, **kwargs):
-        data = self.calculations[self.calculation].generate_data()
+        data = self.calculations[0].generate_data()
         header = ""
         if len(data) > 0:
             h = ""
