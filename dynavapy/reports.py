@@ -3,6 +3,7 @@ import xlsxwriter
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
 from core import ReportLayer
+from core import ConfigurationError
 import logging
 
 
@@ -20,7 +21,7 @@ class TeleiSpecReport(ReportLayer):
     def setup(self, calculations, config):
         super().setup(calculations, config)
         self.output_path = config['OutputPath']
-        self.promis_data = config['PromisData']
+        self.promis_data = self.private_data['PromisData']
 
     def process(self, **kwargs):
         params = kwargs
@@ -30,6 +31,14 @@ class TeleiSpecReport(ReportLayer):
             period = d.strftime("%Y%m")
         else:
             period = params['period']
+
+        price_list = self.find_price_list(int(period))
+        if not price_list:
+            logging.warning('No pricelist found for period %s, aborting report!', period)
+            m = "No pricelist found for period {}".format(period)
+            raise ConfigurationError(-10, m)
+
+        logging.info("Using price list having start period %s for period %s", price_list['StartPeriod'], period)
 
         file_name = self.output_path + "/TeleiSpec" + period + ".xlsx"
 
@@ -64,13 +73,19 @@ class TeleiSpecReport(ReportLayer):
             worksheet.write(row, 1, "Telei")
             promis_id = r['PromisId']
             pdata = self.promis_data[str(promis_id)]
-            price = pdata['price']
+            if str(promis_id) in price_list['Prices']:
+                price = price_list['Prices'][str(promis_id)]
+            else:
+                logging.warning("Price info missing for promis %s", promis_id)
+                m = "Missing price info for promis {}".format(promis_id)
+                raise ConfigurationError(-11, m)
+
             antalSamtal = r['Antalsamtal']
             belopp = r['belopp']
             belopp = round(float(antalSamtal) * price)
             worksheet.write(row, 2, pdata['article'])
             worksheet.write(row, 3, pdata['text'])
-            worksheet.write(row, 5, pdata['price'])
+            worksheet.write(row, 5, price)
             worksheet.write(row, 4, r['Antalsamtal'])
             worksheet.write(row, 6, belopp)
             row += 1
@@ -88,7 +103,7 @@ class TeleiSpecReport(ReportLayer):
         worksheet.write(row, 6, "Belopp")
 
         params['promis_id'] = self.promis_ids_2
-        params['comp_code'] = 'TELEI'
+        params['comp_code'] = ['TELEI']
         params['group_by'] = "PromisId"
         params['period'] = period
         data = self.calculation.generate_data(**params)
@@ -102,7 +117,13 @@ class TeleiSpecReport(ReportLayer):
             price = None
             if pdata:
                 worksheet.write(row, 0, pdata['text'])
-                price = pdata['price']
+                if str(promis_id) in price_list['Prices']:
+                    price = price_list['Prices'][str(promis_id)]
+                else:
+                    logging.warning("Price info missing for promis %s", promis_id)
+                    m = "Missing price info for promis {}".format(promis_id)
+                    raise ConfigurationError(-11, m)
+
                 belopp = round(float(antalSamtal) * price)
 
             worksheet.write(row, 1, 'Telei')
@@ -128,7 +149,7 @@ class TeleiSpecReport(ReportLayer):
         worksheet.write(row, 6, "Belopp")
 
         params['promis_id'] = self.promis_ids_3
-        params['comp_code'] = 'TELEI'
+        params['comp_code'] = ['TELEI']
         params['group_by'] = "PromisId"
         params['period'] = period
         data = self.calculation.generate_data(**params)
@@ -138,7 +159,12 @@ class TeleiSpecReport(ReportLayer):
             belopp = r['belopp']
             promis_id = r['PromisId']
             pdata = self.promis_data[str(promis_id)]
-            price = pdata['price']
+            if str(promis_id) in price_list['Prices']:
+                price = price_list['Prices'][str(promis_id)]
+            else:
+                logging.warning("Price info missing for promis %s", promis_id)
+                m = "Missing price info for promis {}".format(promis_id)
+                raise ConfigurationError(-11, m)
 
             antalSamtal = r['Antalsamtal']
             worksheet.write(row, 0, "118800 kundtjänst")
@@ -185,7 +211,7 @@ class ValitiveReport(ReportLayer):
     def setup(self, calculations, config):
         super().setup(calculations, config)
         self.output_path = config['OutputPath']
-        self.promis_data = config['PromisData']
+        self.promis_data = self.private_data['PromisData']
 
     def process(self, **kwargs):
         params = kwargs
@@ -195,6 +221,14 @@ class ValitiveReport(ReportLayer):
             period = d.strftime("%Y%m")
         else:
             period = params['period']
+
+        price_list = self.find_price_list(int(period))
+        if not price_list:
+            logging.warning('No pricelist found for period %s, aborting report!', period)
+            m = "No pricelist found for period {}".format(period)
+            raise ConfigurationError(-10, m)
+
+        logging.info("Using price list having start period %s for period %s", price_list['StartPeriod'], period)
 
         file_name = self.output_path + "/faktureringValitiveFlarda" + period + ".xlsx"
 
@@ -232,7 +266,14 @@ class ValitiveReport(ReportLayer):
             del_period = r['DelPeriod']
             if str(promis_id) in self.promis_data.keys():
                 pdata = self.promis_data[str(promis_id)]
-                price = pdata['price']
+
+                if str(promis_id) in price_list['Prices']:
+                    price = price_list['Prices'][str(promis_id)]
+                else:
+                    logging.warning("Price info missing for promis %s", promis_id)
+                    m = "Missing price info for promis {}".format(promis_id)
+                    raise ConfigurationError(-11, m)
+
                 article = pdata['article']
                 article_text = pdata['article_text']
                 text = pdata['text']

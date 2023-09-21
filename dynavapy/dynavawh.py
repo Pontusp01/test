@@ -1,10 +1,12 @@
 from core import WebHandler
 from core import web_application
+from core import ConfigurationError
 import logging
 import json
 import os
 import time
 import shutil
+import traceback
 
 
 class DynavaWebHandler(WebHandler):
@@ -61,11 +63,30 @@ class DynavaWebHandler(WebHandler):
                 if r_obj:
                     logging.info("Processing report: %s", r_obj.name)
                     params = report_data['parameters']
-                    if len(params) > 0:
-                        r_obj.process(**params)
-                    else:
-                        r_obj.process()
-                    self.pack_json_reply({})
+
+                    try:
+
+                        if len(params) > 0:
+                            r_obj.process(**params)
+                        else:
+                            r_obj.process()
+                        self.pack_json_reply({})
+                    except ConfigurationError as e:
+                        self.send_response(406)
+                        self.send_header("Content-type", "application/json")
+                        self.end_headers()
+                        d = {"code": e.err_no, "message": e.message}
+                        js = json.dumps(d, indent=4)
+                        self.wfile.write(bytes(js, 'utf-8'))
+                    except:
+                        logging.exception("Unknown exception:")
+                        self.send_response(406)
+                        self.send_header("Content-type", "application/json")
+                        self.end_headers()
+                        d = {"code": -1, "message": "Unknown error"}
+                        js = json.dumps(d, indent=4)
+                        self.wfile.write(bytes(js, 'utf-8'))
+
                 else:
                     self.send_response(404)
 

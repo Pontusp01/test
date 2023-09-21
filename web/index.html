@@ -79,6 +79,7 @@
       }
 
       function onReportSelect(s) {
+        document.getElementById('createreportalertfailed').classList.add('d-none');
         paramList = [];
         if (s.value != "") {
           paramList = reportTypes[s.value].parameters;
@@ -110,11 +111,11 @@
          }
          const resp = await fetch('/api/report', req);
          if (!resp.ok) {
-          console.log("Request failed: " + resp.status);
-          document.getElementById('createreportalertfailed').classList.remove('d-none');
-          setTimeout(() => {
-            document.getElementById('createreportalertfailed').classList.add('d-none');
-          }, 5000);
+          resp.json().then(text => {
+            console.log("Request failed: " + text.code + " - " + text.message);
+            document.getElementById('report_error_msg').innerHTML = text.message + " (" + text.code + ")";
+            document.getElementById('createreportalertfailed').classList.remove('d-none');
+            });
          } else {
           const data = resp.json();
           console.log("Report result: " + resp.ok + " - " + resp.status);
@@ -215,11 +216,12 @@
                   <button type="button" class="btn btn-primary" onclick="onStartReport()">Skapa</button>
                 </div>
               </div>
-              <div id="createreportalert" class="alert alert-success d-none">
-                Rapport skapad!
+              <div id="createreportalert" class="alert alert-success d-none text-center">
+                <p class="font-weight-bold">Rapport skapad!</p>
               </div>
-              <div id="createreportalertfailed" class="alert alert-warning d-none">
-                Misslyckades att skapa rapport!
+              <div id="createreportalertfailed" class="alert alert-warning d-none text-center">
+                <p class="font-weight-bold">Misslyckades att skapa rapport!</p>
+                <span id="report_error_msg"></span>
               </div>
            </form>
           </div>

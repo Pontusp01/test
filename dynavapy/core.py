@@ -3,6 +3,8 @@ import os
 import mysql.connector
 import pprint
 import logging
+import json
+
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
 import threading
@@ -161,15 +163,33 @@ class ReportLayer:
         self.calculations = {}
         self.calculation = None
         self.parameters = []
+        self.private_data = {}
+        self.price_lists = []
 
     def setup(self, calculations, config):
         self.calculation = calculations[config['CalculationName']]
+        if 'ConfigFile' in config:
+            f = open(config['ConfigFile'])
+            c = json.load(f)
+            self.private_data = c['PrivateData']
+            self.price_lists = c['PriceLists']
 
     def get_parameters(self):
         return self.parameters
 
     def process(self, **kwargs):
         pass
+
+    def find_price_list(self, period):
+        current = None
+        for p in self.price_lists:
+            if not current:
+                current = p
+            else:
+                if p['StartPeriod'] < period:
+                    current = p
+
+        return current
 
 
 class Application:
@@ -340,6 +360,13 @@ class SimpleReportToFile(ReportLayer):
             f.write(h)
             f.write(t)
             f.close()
+
+
+class ConfigurationError(Exception):
+    def __init__(self, err_no, message):
+        self.err_no = err_no
+        self.message = message
+        super().__init__(self.message)
 
 
 class WebHandler(BaseHTTPRequestHandler):
