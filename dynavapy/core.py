@@ -4,6 +4,8 @@ import mysql.connector
 import pprint
 import logging
 import json
+from datetime import datetime
+from dateutil.relativedelta import relativedelta
 
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
@@ -160,14 +162,15 @@ class MockCalculation(CalculationLayer):
 class ReportLayer:
     def __init__(self, name):
         self.name = name
-        self.calculations = {}
-        self.calculation = None
+        self.calculations = []
         self.parameters = []
         self.private_data = {}
         self.price_lists = []
 
     def setup(self, calculations, config):
-        self.calculation = calculations[config['CalculationName']]
+        a = config['CalculationNames'].split(",")
+        for elem in a:
+            self.calculations.append(calculations[elem])
         if 'ConfigFile' in config:
             f = open(config['ConfigFile'])
             c = json.load(f)
@@ -178,7 +181,7 @@ class ReportLayer:
         return self.parameters
 
     def process(self, **kwargs):
-        pass
+        return None
 
     def find_price_list(self, period):
         current = None
@@ -190,6 +193,16 @@ class ReportLayer:
                     current = p
 
         return current
+
+    def generate_months(self):
+        arr = []
+        d = datetime.today()
+        for x in range(8):
+            d = d - relativedelta(months=1)
+            period = d.strftime("%Y%m")
+            arr.append(period)
+
+        return arr
 
 
 class Application:
@@ -298,7 +311,7 @@ class SimpleReportToConsole(ReportLayer):
 
     def process(self, **kwargs):
         if self.table:
-            l = self.calculation.generate_data()
+            l = self.calculations[0].generate_data()
             if len(l) == 0:
                 print("No result")
             else:
@@ -322,6 +335,8 @@ class SimpleReportToConsole(ReportLayer):
         else:
             logging.info(pprint.pprint(self.calculation.generate_data()))
 
+        return None
+
 
 class SimpleReportToFile(ReportLayer):
     def __init__(self, name):
@@ -337,7 +352,7 @@ class SimpleReportToFile(ReportLayer):
         self.output_file = config['Output_file']
 
     def process(self, **kwargs):
-        data = self.calculations[self.calculation].generate_data()
+        data = self.calculations[0].generate_data()
         header = ""
         if len(data) > 0:
             h = ""
@@ -360,6 +375,7 @@ class SimpleReportToFile(ReportLayer):
             f.write(h)
             f.write(t)
             f.close()
+        return self.output_file
 
 
 class ConfigurationError(Exception):

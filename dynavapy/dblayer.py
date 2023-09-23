@@ -106,9 +106,9 @@ class EBS_CDR(CalculationLayer):
         if group_by:
             sql += group_by + ","
 
-        sql += "count(deb or cred) as antalSms FROM ebs_cdr.ebs_cdr "
+        sql += "count(*) as antal FROM ebs_cdr.ebs_cdr "
 
-        where = "WHERE (deb or cred)='D' "
+        where = "WHERE deb_or_cred='D' "
         if start_date:
             if where != '':
                 where += " AND "
@@ -126,7 +126,6 @@ class EBS_CDR(CalculationLayer):
             where += "tariff_class in (" + t + ")"
 
         sql += where
-
 
         if group_by:
             sql += " GROUP BY " + group_by

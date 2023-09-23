@@ -66,11 +66,15 @@ class DynavaWebHandler(WebHandler):
 
                     try:
 
+                        res = None
                         if len(params) > 0:
-                            r_obj.process(**params)
+                            res = r_obj.process(**params)
                         else:
-                            r_obj.process()
-                        self.pack_json_reply({})
+                            res = r_obj.process()
+                        if res:
+                            self.pack_json_reply({'report_path': res})
+                        else:
+                            self.pack_json_reply({})
                     except ConfigurationError as e:
                         self.send_response(406)
                         self.send_header("Content-type", "application/json")

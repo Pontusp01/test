@@ -16,7 +16,7 @@ class TeleiSpecReport(ReportLayer):
         self.promis_ids_3 = [800809]
         self.output_path = None
         self.promis_data = None
-        self.parameters = [{'name': 'period'}]
+        self.parameters = [{'name': 'period', 'type': 'select', 'data': self.generate_months()}]
 
     def setup(self, calculations, config):
         super().setup(calculations, config)
@@ -60,7 +60,7 @@ class TeleiSpecReport(ReportLayer):
         params['comp_code'] = ['TELEI']
         params['group_by'] = "PromisId"
         params['period'] = period
-        data = self.calculation.generate_data(**params)
+        data = self.calculations[0].generate_data(**params)
 
         row = 2
         for r in data:
@@ -106,7 +106,7 @@ class TeleiSpecReport(ReportLayer):
         params['comp_code'] = ['TELEI']
         params['group_by'] = "PromisId"
         params['period'] = period
-        data = self.calculation.generate_data(**params)
+        data = self.calculations[0].generate_data(**params)
 
         row += 1
         for r in data:
@@ -152,7 +152,7 @@ class TeleiSpecReport(ReportLayer):
         params['comp_code'] = ['TELEI']
         params['group_by'] = "PromisId"
         params['period'] = period
-        data = self.calculation.generate_data(**params)
+        data = self.calculations[0].generate_data(**params)
 
         row += 1
         for r in data:
@@ -198,6 +198,8 @@ class TeleiSpecReport(ReportLayer):
         workbook.close()
         logging.info("Workbook written")
 
+        return file_name
+
 
 class ValitiveReport(ReportLayer):
 
@@ -206,7 +208,7 @@ class ValitiveReport(ReportLayer):
         self.comp_codes = ['AHHAA','AHHAV','AHHA1','AHHA2','AHHAQ']
         self.output_path = None
         self.promis_data = None
-        self.parameters = [{'name': 'period'}]
+        self.parameters = [{'name': 'period', 'type': 'select', 'data': self.generate_months()}]
 
     def setup(self, calculations, config):
         super().setup(calculations, config)
@@ -255,7 +257,7 @@ class ValitiveReport(ReportLayer):
         params['comp_code'] = self.comp_codes
         params['group_by'] = "CompCode, PromisId, DelPeriod"
         params['period'] = period
-        data = self.calculation.generate_data(**params)
+        data = self.calculations[0].generate_data(**params)
 
         row = 2
         for r in data:
@@ -302,3 +304,200 @@ class ValitiveReport(ReportLayer):
 
         workbook.close()
         logging.info("Workbook written")
+
+        return file_name
+
+
+class TnorDivReport(ReportLayer):
+
+    def __init__(self, name):
+        super().__init__(name)
+        self.comp_codes_1 = ['TENSM', 'TENAQ', 'TENUT', 'TSEUT', 'TSS', 'TENOR', 'TSERG', 'TSS2']
+        self.comp_codes_2 = ['TELEI']
+        self.promis_2 = [800260, 800261, 800262, 800263, 800268, 800269, 800270, 800809, 800810]
+        self.output_path = None
+        self.promis_data_1 = None
+        self.parameters = [{'name': 'period', 'type': 'select', 'data': self.generate_months()}]
+        self.tariff_classes = [227, 226, 228, 231, 232, 233]
+
+    def setup(self, calculations, config):
+        super().setup(calculations, config)
+        self.output_path = config['OutputPath']
+        self.promis_data_1 = self.private_data['PromisData1']
+        self.promis_data_2 = self.private_data['PromisData2']
+
+    def process(self, **kwargs):
+        params = kwargs
+
+        if not params.get('period'):
+            d = datetime.today() - relativedelta(months=1)
+            period = d.strftime("%Y%m")
+        else:
+            period = params['period']
+
+        price_list = self.find_price_list(int(period))
+        if not price_list:
+            logging.warning('No pricelist found for period %s, aborting report!', period)
+            m = "No pricelist found for period {}".format(period)
+            raise ConfigurationError(-10, m)
+
+        prices = price_list['Prices']
+
+        logging.info("Using price list having start period %s for period %s", price_list['StartPeriod'], period)
+
+        file_name = self.output_path + "/divfakturering" + period + ".xlsx"
+
+        logging.info("Writing %s...", file_name)
+
+        workbook = xlsxwriter.Workbook(file_name)
+        worksheet = workbook.add_worksheet()
+        worksheet.write(0, 0, "118228 Volymer " + period)
+
+        worksheet.write(1, 0, "CompCode")
+        worksheet.write(1, 1, "PromisID")
+        worksheet.write(1, 2, "Period")
+        worksheet.write(1, 3, "Sekunder")
+        worksheet.write(1, 4, "Antal Samtal")
+        worksheet.write(1, 5, "Belopp")
+
+        num_format = workbook.add_format({'num_format': '#,##0.00'})
+
+        params['comp_code'] = self.comp_codes_1
+        params['group_by'] = "CompCode, PromisId, DelPeriod"
+        params['period'] = period
+        data = self.calculations[0].generate_data(**params)
+
+        row = 2
+        for r in data:
+            compCode = r['CompCode']
+            promis_id = r['PromisId']
+            del_period = r['DelPeriod']
+            antalSamtal = r['Antalsamtal']
+            belopp = r['belopp']
+            sekunder = r['sekunder']
+
+            text = "Okänt promis"
+            if str(promis_id) in self.promis_data_1.keys():
+                pdata = self.promis_data_1[str(promis_id)]
+                text = pdata['text']
+
+            worksheet.write(row, 0, compCode)
+            worksheet.write(row, 1, promis_id)
+            worksheet.write(row, 2, del_period)
+            worksheet.write(row, 3, sekunder)
+            worksheet.write(row, 4, antalSamtal)
+            worksheet.write(row, 6, text)
+
+            bel = None
+            if str(promis_id) in prices:
+                pd = prices[promis_id]
+                if isinstance(pd, float):
+                    bel = float(antalSamtal) * pd
+                elif isinstance(pd, str):
+                    # find underlying price
+                    if pd in prices:
+                        bel = float(antalSamtal) * prices[pd]
+                    else:
+                        logging.warning("Underlying price is missing", pd)
+                        m = "Underlying price is missing for {}".format(pd)
+                        raise ConfigurationError(-11, m)
+                else:
+                    bel = None
+            else:
+                bel = belopp
+
+            worksheet.write(row, 5, bel, num_format)
+
+            row += 1
+
+        row += 2
+        worksheet.write(row, 0, "Telenor 118228 SMS " + period)
+        row += 1
+        worksheet.write(row, 0, "Datum")
+        worksheet.write(row, 1, "Antal")
+        row += 1
+
+        params['tariff_class'] = self.tariff_classes
+        params['group_by'] = "start_date"
+        params['period'] = period
+        params['start_date'] = period + '00'
+        d = datetime.strptime(period + "01", "%Y%m%d")
+        d = d + relativedelta(months=1)
+        end_date = d.strftime("%Y%m")
+        params['end_date'] = end_date + '00'
+
+        data = self.calculations[1].generate_data(**params)
+        for r in data:
+            start_date = r['start_date']
+            antal = r['antal']
+            worksheet.write(row, 0, start_date)
+            worksheet.write(row, 1, antal)
+            row += 1
+
+        row += 2
+        worksheet.write(row, 0, "118800 sms " + period)
+        row += 1
+        worksheet.write(row, 0, "Tjänst")
+        worksheet.write(row, 1, "CompCode")
+        worksheet.write(row, 2, "Artikel deb.")
+        worksheet.write(row, 3, "Text på artikel")
+        worksheet.write(row, 4, "Antal")
+        worksheet.write(row, 5, "@pris")
+        worksheet.write(row, 6, "Belopp")
+
+        row += 1
+
+        params['comp_code'] = self.comp_codes_2
+        params['promis_id'] = self.promis_2
+        params['group_by'] = "PromisId"
+        params['period'] = period
+        data = self.calculations[0].generate_data(**params)
+        for r in data:
+            antalSamtal = r['Antalsamtal']
+            promis_id = r['PromisId']
+            price = 0
+
+            if str(promis_id) in self.promis_data_2.keys():
+                pdata = self.promis_data_2[str(promis_id)]
+                text = pdata['text']
+                article = pdata['article']
+                article_deb = pdata['article_deb']
+            else:
+                logging.warning("Promis data is missing", promis_id)
+                m = "Promis data is missing for {}".format(promis_id)
+                raise ConfigurationError(-11, m)
+
+            if str(promis_id) in prices:
+                pd = prices[promis_id]
+                if isinstance(pd, float):
+                    price = pd
+                elif isinstance(pd, str):
+                    # find underlying price
+                    if pd in prices:
+                        price = prices[pd]
+                    else:
+                        logging.warning("Underlying price is missing", pd)
+                        m = "Underlying price is missing for {}".format(pd)
+                        raise ConfigurationError(-11, m)
+                else:
+                    pass
+            else:
+                logging.warning("Price is missing for promis ", promis_id)
+                m = "Price is missing for {}".format(promis_id)
+                raise ConfigurationError(-11, m)
+
+            worksheet.write(row, 0, article_deb)
+            worksheet.write(row, 1, "Telei")
+            worksheet.write(row, 2, article)
+            worksheet.write(row, 3, article_deb)
+            worksheet.write(row, 4, antalSamtal)
+            worksheet.write(row, 5, price, num_format)
+            worksheet.write(row, 6, float(antalSamtal) * price, num_format)
+
+            row += 1
+
+        workbook.close()
+        logging.info("Workbook written")
+
+        return file_name
+
