@@ -501,3 +501,221 @@ class TnorDivReport(ReportLayer):
 
         return file_name
 
+
+class SmsVolReport(ReportLayer):
+
+    def __init__(self, name):
+        super().__init__(name)
+        self.tariff_classes_1 = [238]
+        self.tariff_classes_2 = [226, 227, 228, 229]
+        self.tariff_classes_3 = [240, 241, 242, 243]
+        self.tariff_classes_4 = [265, 266, 267, 268, 269, 270, 271, 272]
+
+        self.output_path = None
+        self.promis_data = None
+        self.parameters = [{'name': 'period', 'type': 'select', 'data': self.generate_months()}]
+
+    def setup(self, calculations, config):
+        super().setup(calculations, config)
+        self.output_path = config['OutputPath']
+        # self.promis_data = self.private_data['PromisData']
+
+    def process(self, **kwargs):
+        params = kwargs
+
+        if not params.get('period'):
+            d = datetime.today() - relativedelta(months=1)
+            period = d.strftime("%Y%m")
+        else:
+            period = params['period']
+
+        file_name = self.output_path + "/SMSVolExc" + period + ".xlsx"
+
+        logging.info("Writing %s...", file_name)
+
+        workbook = xlsxwriter.Workbook(file_name)
+        worksheet = workbook.add_worksheet()
+        worksheet.write(0, 0, "118118 SMS Volymer")
+        worksheet.write(0, 1, "Antal")
+
+        # Query 1
+
+        row = 1
+
+        params['tariff_class'] = self.tariff_classes_1
+        params['group_by'] = "start_date"
+        params['period'] = period
+        params['start_date'] = period + '00'
+        d = datetime.strptime(period + "01", "%Y%m%d")
+        d = d + relativedelta(months=1)
+        end_date = d.strftime("%Y%m")
+        params['end_date'] = end_date + '00'
+
+        data = self.calculations[0].generate_data(**params)
+        for r in data:
+            start_date = r['start_date']
+            antal = r['antal']
+            worksheet.write(row, 0, start_date)
+            worksheet.write(row, 1, antal)
+            row += 1
+
+        # Query 2
+
+        row += 2
+
+        worksheet.write(row, 0, "118118 SMS Volymer")
+        worksheet.write(row, 1, "Antal")
+        row += 1
+
+        params['tariff_class'] = self.tariff_classes_2
+        params['group_by'] = "start_date"
+        params['period'] = period
+        params['start_date'] = period + '00'
+        d = datetime.strptime(period + "01", "%Y%m%d")
+        d = d + relativedelta(months=1)
+        end_date = d.strftime("%Y%m")
+        params['end_date'] = end_date + '00'
+
+        data = self.calculations[0].generate_data(**params)
+        for r in data:
+            start_date = r['start_date']
+            antal = r['antal']
+            worksheet.write(row, 0, start_date)
+            worksheet.write(row, 1, antal)
+            row += 1
+
+        # Query 3
+
+        row += 2
+
+        worksheet.write(row, 0, "118118 SMS Volymer")
+        worksheet.write(row, 1, "Antal")
+        row += 1
+
+        params['tariff_class'] = self.tariff_classes_3
+        params['group_by'] = "start_date"
+        params['period'] = period
+        params['start_date'] = period + '00'
+        d = datetime.strptime(period + "01", "%Y%m%d")
+        d = d + relativedelta(months=1)
+        end_date = d.strftime("%Y%m")
+        params['end_date'] = end_date + '00'
+
+        data = self.calculations[0].generate_data(**params)
+        for r in data:
+            start_date = r['start_date']
+            antal = r['antal']
+            worksheet.write(row, 0, start_date)
+            worksheet.write(row, 1, antal)
+            row += 1
+
+        # Query 4
+
+        row += 2
+
+        worksheet.write(row, 0, "118118 SMS Volymer")
+        worksheet.write(row, 1, "Antal")
+        row += 1
+
+        params['tariff_class'] = self.tariff_classes_4
+        params['group_by'] = "start_date"
+        params['period'] = period
+        params['start_date'] = period + '00'
+        d = datetime.strptime(period + "01", "%Y%m%d")
+        d = d + relativedelta(months=1)
+        end_date = d.strftime("%Y%m")
+        params['end_date'] = end_date + '00'
+
+        data = self.calculations[0].generate_data(**params)
+        for r in data:
+            start_date = r['start_date']
+            antal = r['antal']
+            worksheet.write(row, 0, start_date)
+            worksheet.write(row, 1, antal)
+            row += 1
+
+        workbook.close()
+        logging.info("Workbook written")
+
+        return file_name
+
+
+class FaktureringReport(ReportLayer):
+
+    def __init__(self, name):
+        super().__init__(name)
+        self.output_path = None
+        self.promis_data = None
+        self.parameters = [{'name': 'period', 'type': 'select', 'data': self.generate_months()}]
+
+    def setup(self, calculations, config):
+        super().setup(calculations, config)
+        self.output_path = config['OutputPath']
+        self.promis_data = self.private_data['PromisData']
+
+    def process(self, **kwargs):
+        params = kwargs
+
+        if not params.get('period'):
+            d = datetime.today() - relativedelta(months=1)
+            period = d.strftime("%Y%m")
+        else:
+            period = params['period']
+
+        file_name = self.output_path + "/fakturering" + period + ".xlsx"
+
+        logging.info("Writing %s...", file_name)
+
+        workbook = xlsxwriter.Workbook(file_name)
+        worksheet = workbook.add_worksheet()
+        worksheet.write(0, 0, "Sammanfattning Aggr " + period)
+
+        worksheet.write(1, 0, "Operator")
+        worksheet.write(1, 1, "SamtalsPeriod")
+        worksheet.write(1, 2, "Promis")
+        worksheet.write(1, 3, "Pengar")
+        worksheet.write(1, 4, "Samtal")
+        worksheet.write(1, 5, "Sekunder")
+        worksheet.write(1, 6, "Artikel")
+        worksheet.write(1, 7, "Beskrivning")
+
+        num_format = workbook.add_format({'num_format': '#,##0.00'})
+
+        params['group_by'] = "CompCode, PromisId, DelPeriod"
+        params['period'] = period
+        data = self.calculations[0].generate_data(**params)
+
+        row = 2
+        for r in data:
+
+            antalSamtal = r['Antalsamtal']
+            promis_id = r['PromisId']
+            belopp = r['belopp']
+            del_period = r['DelPeriod']
+            operator = r['CompCode']
+            sekunder = r['sekunder']
+            if str(promis_id) in self.promis_data.keys():
+                pdata = self.promis_data[str(promis_id)]
+
+                article = pdata['article']
+                text = pdata['text']
+
+                worksheet.write(row, 0, operator)
+                worksheet.write(row, 1, del_period)
+                worksheet.write(row, 2, promis_id)
+                worksheet.write(row, 3, belopp, num_format)
+                worksheet.write(row, 4, antalSamtal)
+                worksheet.write(row, 5, sekunder)
+                worksheet.write(row, 6, article)
+                worksheet.write(row, 7, text)
+
+                row += 1
+
+        row += 2
+        worksheet.write(row, 0, " ")
+
+        workbook.close()
+        logging.info("Workbook written")
+
+        return file_name
+
