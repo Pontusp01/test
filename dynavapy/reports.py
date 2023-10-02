@@ -639,3 +639,83 @@ class SmsVolReport(ReportLayer):
 
         return file_name
 
+
+class FaktureringReport(ReportLayer):
+
+    def __init__(self, name):
+        super().__init__(name)
+        self.output_path = None
+        self.promis_data = None
+        self.parameters = [{'name': 'period', 'type': 'select', 'data': self.generate_months()}]
+
+    def setup(self, calculations, config):
+        super().setup(calculations, config)
+        self.output_path = config['OutputPath']
+        self.promis_data = self.private_data['PromisData']
+
+    def process(self, **kwargs):
+        params = kwargs
+
+        if not params.get('period'):
+            d = datetime.today() - relativedelta(months=1)
+            period = d.strftime("%Y%m")
+        else:
+            period = params['period']
+
+        file_name = self.output_path + "/fakturering" + period + ".xlsx"
+
+        logging.info("Writing %s...", file_name)
+
+        workbook = xlsxwriter.Workbook(file_name)
+        worksheet = workbook.add_worksheet()
+        worksheet.write(0, 0, "Sammanfattning Aggr " + period)
+
+        worksheet.write(1, 0, "Operator")
+        worksheet.write(1, 1, "SamtalsPeriod")
+        worksheet.write(1, 2, "Promis")
+        worksheet.write(1, 3, "Pengar")
+        worksheet.write(1, 4, "Samtal")
+        worksheet.write(1, 5, "Sekunder")
+        worksheet.write(1, 6, "Artikel")
+        worksheet.write(1, 7, "Beskrivning")
+
+        num_format = workbook.add_format({'num_format': '#,##0.00'})
+
+        params['group_by'] = "CompCode, PromisId, DelPeriod"
+        params['period'] = period
+        data = self.calculations[0].generate_data(**params)
+
+        row = 2
+        for r in data:
+
+            antalSamtal = r['Antalsamtal']
+            promis_id = r['PromisId']
+            belopp = r['belopp']
+            del_period = r['DelPeriod']
+            operator = r['CompCode']
+            sekunder = r['sekunder']
+            if str(promis_id) in self.promis_data.keys():
+                pdata = self.promis_data[str(promis_id)]
+
+                article = pdata['article']
+                text = pdata['text']
+
+                worksheet.write(row, 0, operator)
+                worksheet.write(row, 1, del_period)
+                worksheet.write(row, 2, promis_id)
+                worksheet.write(row, 3, belopp, num_format)
+                worksheet.write(row, 4, antalSamtal)
+                worksheet.write(row, 5, sekunder)
+                worksheet.write(row, 6, article)
+                worksheet.write(row, 7, text)
+
+                row += 1
+
+        row += 2
+        worksheet.write(row, 0, " ")
+
+        workbook.close()
+        logging.info("Workbook written")
+
+        return file_name
+
