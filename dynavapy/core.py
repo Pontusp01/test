@@ -172,7 +172,7 @@ class ReportLayer:
         for elem in a:
             self.calculations.append(calculations[elem])
         if 'ConfigFile' in config:
-            f = open(config['ConfigFile'])
+            f = open(config['ConfigFile'],"r",encoding="utf-8")
             c = json.load(f)
             self.private_data = c['PrivateData']
             self.price_lists = c['PriceLists']
