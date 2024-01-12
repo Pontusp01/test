@@ -1,6 +1,7 @@
 import os
 
 import mysql.connector
+import pyodbc
 import pprint
 import logging
 import json
@@ -13,6 +14,24 @@ import threading
 from urllib.parse import urlparse
 from urllib.parse import parse_qs
 
+from enum import Enum
+
+
+class PadLetter(Enum):
+    FROM_BEGIN = 0
+    FROM_END = 1
+
+
+class CallPriceType(Enum):
+    MANUAL = 0
+    FIXED = 1
+    START = 2
+    MIN = 3
+    MAX = 4
+    TIME = 5
+    DIFF_TARIFF = 6
+    PRESYSTEM = 7
+
 
 class DBFacade:
     def __init__(self, host, user, password, database, name):
@@ -21,6 +40,7 @@ class DBFacade:
         self.password = password
         self.database = database
         self.name = name
+        self.driver = None
         self.connection = None
 
     def connect(self):
@@ -83,6 +103,66 @@ class MySQLFacade(DBFacade):
         self.connection.close()
 
 
+class MSSQLFacade(DBFacade):
+    def __init__(self, host, user, password, database, name):
+        super().__init__(host, user, password, database, name)
+        self.cursor = None
+        self.driver = "{SQL Server}"
+
+    def connect(self):
+        # host = self.host,
+        # user = self.user,
+        # password = self.password,
+        # database = self.database,
+        # driver = self.server  # "{SQL Server}"
+
+        connstr = 'DRIVER=' + self.driver + ';'  # 'DRIVER={SQL Server};'
+        connstr += 'SERVER=' + self.host + ';'  # 10.62.11.89\SQLEXPRESS;'
+        connstr += 'DATABASE=' + self.database + ';'  # CGINTERFACE_EXT;'
+        connstr += 'UID=' + self.user + ';'  # sa;'
+        connstr += 'PWD=' + self.password  # sysop'
+        self.connection = pyodbc.connect(connstr)
+
+    def select(self, sql):
+        result = []
+        try:
+            self.cursor = self.connection.cursor()
+            self.cursor.execute(sql)
+            for row in self.cursor:
+                result.append(row)
+        except Exception as e:
+            # logging.critical("select: SQL select did not work. SQL: " + sql)
+            # logging.critical("test sql", e.args)
+            raise Exception("SQL select did not work. SQL: " + sql, e.args)
+        else:
+            fOK = True  # this row just for show syntax example
+        finally:
+            self.cursor.close()
+
+        return result
+
+    def insert(self, sql):
+        result = 0
+        try:
+            self.cursor = self.connection.cursor()
+            self.cursor.execute(sql)
+            self.cursor.commit()
+        except Exception as e:
+            # logging.critical("SQL insert did not work. SQL: " + sql)
+            result = -99
+            raise Exception("SQL insert did not work. SQL: " + sql, e.args)
+        finally:
+            self.cursor.close()
+
+        return result
+
+    def close(self):
+        # if self.cursor is not None:
+        #     self.cursor.close()
+        if self.connection is not None:
+            self.connection.close()
+
+
 class MySQLPoolFacade(DBFacade):
     def __init__(self, host, user, password, database, name):
         super().__init__(host, user, password, database, name)
@@ -139,7 +219,7 @@ class MySQLPoolFacade(DBFacade):
 class CalculationLayer:
     def __init__(self, name):
         self.name = name
-        self.dbs = {}
+        self.dbs = {}  # list of Database properties from config file
 
     def setup(self, dbs, config):
         pass
@@ -171,8 +251,9 @@ class ReportLayer:
         a = config['CalculationNames'].split(",")
         for elem in a:
             self.calculations.append(calculations[elem])
+
         if 'ConfigFile' in config:
-            f = open(config['ConfigFile'],"r",encoding="utf-8")
+            f = open(config['ConfigFile'], "r", encoding="utf-8")
             c = json.load(f)
             self.private_data = c['PrivateData']
             self.price_lists = c['PriceLists']
@@ -213,9 +294,11 @@ class Application:
         self.report = None
         self.period = None
         self.output_path = None
+        self.app_environment = None
 
     def setup(self, config):
         # setup logging
+
         dbg_level = getattr(logging, config['Application']['DebugLevel'].upper(), None)
         if not isinstance(dbg_level, int):
             raise ValueError('Invalid log level defined!')
@@ -223,9 +306,14 @@ class Application:
         log_format = '%(asctime)s %(levelname)s: %(message)s'
         if config['Application']['Logfile'] != "":
             f_name = config['Application']['Logfile']
-            logging.basicConfig(filename=f_name,format=log_format, level=dbg_level, encoding='utf-8')
+            logging.basicConfig(filename=f_name, format=log_format, level=dbg_level, encoding='utf-8')
         else:
             logging.basicConfig(format=log_format, level=dbg_level, encoding='utf-8')
+
+        if config['Application']['Environment'] != "":
+            self.app_environment = config['Application']['Environment']
+        else:
+            self.app_environment = "test"
 
         logging.info("========================================= System start=========================================")
         logging.info("Application class: %s", config['Application']['Class'])
@@ -235,19 +323,30 @@ class Application:
             module = __import__(db_conf['Module'])
             db_class = getattr(module, db_conf['Class'])
             db = db_class(db_conf['Host'], db_conf['User'], db_conf['Password'], db_conf['Database'], db_conf['Name'])
-            logging.info("Connecting to %s...", db.name)
-            db.connect()
-            logging.info("Connected")
-            self.dbs[db.name] = db
+            if db_conf['Environment'] == self.app_environment:
+                logging.info("Connecting to %s, database: %s on: %s...", db.name, db.database, db.host)
+                db.connect()
+                logging.info("Connected")
+                self.dbs[db.name] = db
+            else:
+                logging.info("No connecting to %s database %s on %s...", db.name, db.database, db.host)
+                self.dbs[db.name] = db
 
         calculation_list = config['Calculations']
         for c in calculation_list:
-            module = __import__(c['Module'])
-            calculation_class = getattr(module, c['Class'])
-            logging.info("Setting upp Calculation class: %s", c['Class'])
-            calculation = calculation_class(c['Name'])
-            calculation.setup(self.dbs, c)
-            self.calculations[calculation.name] = calculation
+            calc_class_config_name = c['Name']
+            module = __import__(c['Module'])  # class: core el. dblayer
+            calc_class_name = c['Class']  # AggregatedData, EBS_CDR, AceDebitingSergel el. från core MockCalculation
+            # calculation_class = getattr(module, c['Class'])
+            calculation_class = getattr(module, calc_class_name)
+            # logging.info("Setting upp Calculation class: %s", c['Class'])
+            logging.info("Setting upp Calculation class: %s", calc_class_name)
+            # calculation = calculation_class(c['Name'])
+            calculation = calculation_class(calc_class_config_name)  # run constructor __init__ in class. Pass
+            # calc_class_config_name to parameter name
+            calculation.setup(self.dbs, c)  # run setup in calculation class
+            # below calculation.name = calc_class_config_name
+            self.calculations[calculation.name] = calculation  # put class in application dict self.calculations = {}
 
         report_list = config['Reports']
         for r in report_list:
@@ -498,3 +597,537 @@ class WebApplication(Application):
             pass
 
 
+class SergelRow:
+
+    def __init__(self):
+        self._b_no_charge = None
+        self._netwIdAnoTelenor = None
+        self._diff_tariff = None
+        self._time_price = None
+        self._max_price = None
+        self._min_price = None
+        self._start_price = None
+        self._man_price = None
+        self._netwIdBno = None
+        self._netwIdAno = None
+        self._opIdB = None
+        self._opIdA = None
+        self._presystem_price = None
+        self._tariff_class = None
+        self._xId = None
+        self._yId = None
+        self._call_tag = None
+        self._row_id = None
+        self._charged_part = None
+        self._call_date = None
+        self._call_start_time = None
+        self._create_time = None
+        self._contact_established_time = None
+        self._call_duration = None
+        self._call_duration_long = None
+        self._duration_diff = None
+        self._entrance_escpoint = None
+        self._contact_source_type = None
+        self._release_type = None
+        self._errand_id = None
+        self._feedback = None
+        self._target_domain = None
+        self._close_time = None
+        self._a_no = None
+        self._b_no = None
+        self._c_no = None
+        self._operator_name = None
+
+    def get_xId(self):
+        return self._xId
+
+    def set_xId(self, value):
+        self._xId = value
+
+    @property
+    def yId(self):
+        return self._yId
+
+    @yId.setter
+    def yId(self, value):
+        self._yId = value
+
+    def get_call_tag(self):
+        return self._call_tag
+
+    def set_call_tag(self, value):
+        self._call_tag = value
+
+    def get_row_id(self):
+        return self._row_id
+
+    def set_row_id(self, value):
+        self._row_id = value
+
+    def get_charged_part(self):
+        return self._charged_part
+
+    def set_charged_part(self, value):
+        self._charged_part = value
+
+    def get_call_date(self):
+        return self._call_date
+
+    def set_call_date(self, value):
+        self._call_date = value
+
+    @property
+    def Call_start_time(self):
+        return self._call_start_time
+
+    @Call_start_time.setter
+    def Call_start_time(self, value):
+        self._call_start_time = value
+
+    @property
+    def Create_time(self):
+        return self._create_time
+
+    @Create_time.setter
+    def Create_time(self, value):
+        self._create_time = value
+
+    @property
+    def Contact_established_time(self):
+        return self._contact_established_time
+
+    @Contact_established_time.setter
+    def Contact_established_time(self, value):
+        self._contact_established_time = value
+
+    @property
+    def Close_time(self):
+        return self._close_time
+
+    @Close_time.setter
+    def Close_time(self, value):
+        self._close_time = value
+
+    @property
+    def Call_duration(self):
+        return self._call_duration
+
+    @Call_duration.setter
+    def Call_duration(self, value):
+        self._call_duration = value
+
+    @property
+    def Call_duration_long(self):
+        return self._call_duration_long
+
+    @Call_duration_long.setter
+    def Call_duration_long(self, value):
+        self._call_duration_long = value
+
+    @property
+    def Duration_diff(self):
+        return self._duration_diff
+
+    @Duration_diff.setter
+    def Duration_diff(self, value):
+        self._duration_diff = value
+
+    @property
+    def Entrance_escpoint(self):
+        return self._entrance_escpoint
+
+    @Entrance_escpoint.setter
+    def Entrance_escpoint(self, value):
+        self._entrance_escpoint = value
+
+    @property
+    def Contact_source_type(self):
+        return self._contact_source_type
+
+    @Contact_source_type.setter
+    def Contact_source_type(self, value):
+        self._contact_source_type = value
+
+    @property
+    def Release_type(self):
+        return self._release_type
+
+    @Release_type.setter
+    def Release_type(self, value):
+        self._release_type = value
+
+    @property
+    def Errand_id(self):
+        return self._errand_id
+
+    @Errand_id.setter
+    def Errand_id(self, value):
+        self._errand_id = value
+
+    @property
+    def Feedback(self):
+        return self._feedback
+
+    @Feedback.setter
+    def Feedback(self, value):
+        self._feedback = value
+
+    @property
+    def Target_domain(self):
+        return self._target_domain
+
+    @Target_domain.setter
+    def Target_domain(self, value):
+        self._target_domain = value
+
+    @property
+    def A_no(self):
+        return self._a_no
+
+    @A_no.setter
+    def A_no(self, value):
+        self._a_no = value
+
+    @property
+    def B_no(self):
+        return self._b_no
+
+    @B_no.setter
+    def B_no(self, value):
+        if value is not None:
+            match value:
+                case "118888":
+                    self._b_no_charge = "118118"
+                case "118999":
+                    self._b_no_charge = "118118"
+                case "118116":
+                    self._b_no_charge = "118118"
+                case "118101":
+                    self._b_no_charge = "118100"
+                case "118117":
+                    self._b_no_charge = "118229"
+                case "KS Teleinfo":
+                    self._b_no_charge = "118800"
+                case "KS Ahhaaa":
+                    self._b_no_charge = "118100"
+                case "KS 118118":
+                    self._b_no_charge = "118118"
+                case default:
+                    self._b_no_charge = value
+
+        self._b_no = value
+
+    @property
+    def B_no_charge(self):
+        return self._b_no_charge
+
+    @B_no_charge.setter
+    def B_no_charge(self, value):
+        if value is None:
+            value = ""
+        self._b_no_charge = value
+
+    @property
+    def C_no(self):
+        return self._c_no
+
+    @C_no.setter
+    def C_no(self, value):
+        # if value is None:
+        #    value = ""
+        self._c_no = value
+
+    @property
+    def Operator_name(self):
+        return self._operator_name
+
+    @Operator_name.setter
+    def Operator_name(self, value):
+        self._operator_name = value
+
+    @property
+    def Tariff_class(self):
+        return self._tariff_class
+
+    @Tariff_class.setter
+    def Tariff_class(self, value):
+        self._tariff_class = value
+
+    @property
+    def OpIdA(self):
+        return self._opIdA
+
+    @OpIdA.setter
+    def OpIdA(self, value):
+        self._opIdA = value
+
+    @property
+    def OpIdB(self):
+        return self._opIdB
+
+    @OpIdB.setter
+    def OpIdB(self, value):
+        self._opIdB = value
+
+    @property
+    def NetwIdAno(self):
+        return self._netwIdAno
+
+    @NetwIdAno.setter
+    def NetwIdAno(self, value):
+        self._netwIdAno = value
+
+    @property
+    def NetwIdBno(self):
+        return self._netwIdBno
+
+    @NetwIdBno.setter
+    def NetwIdBno(self, value):
+        self._netwIdBno = value
+
+    @property
+    def NetwIdAnoTelenor(self):
+        return self._netwIdAnoTelenor
+
+    @NetwIdAnoTelenor.setter
+    def NetwIdAnoTelenor(self, value):
+        self._netwIdAnoTelenor = value
+
+    @property
+    def NetwIdBnoTelenor(self):
+        return self._netwIdBnoTelenor
+
+    @NetwIdBnoTelenor.setter
+    def NetwIdBnoTelenor(self, value):
+        self._netwIdBnoTelenor = value
+
+    @property
+    def Man_price(self):
+        return self._man_price
+
+    @Man_price.setter
+    def Man_price(self, value):
+        self._man_price = value
+
+    @property
+    def Fixed_price(self):
+        return self._fixed_price
+
+    @Fixed_price.setter
+    def Fixed_price(self, value):
+        self._fixed_price = value
+
+    @property
+    def Start_price(self):
+        return self._start_price
+
+    @Start_price.setter
+    def Start_price(self, value):
+        self._start_price = value
+
+    @property
+    def Min_price(self):
+        return self._min_price
+
+    @Min_price.setter
+    def Min_price(self, value):
+        self._min_price = value
+
+    @property
+    def Max_price(self):
+        return self._max_price
+
+    @Max_price.setter
+    def Max_price(self, value):
+        self._max_price = value
+
+    @property
+    def Time_price(self):
+        return self._time_price
+
+    @Time_price.setter
+    def Time_price(self, value):
+        self._time_price = value
+
+    @property
+    def Diff_tariff(self):
+        return self._diff_tariff
+
+    @Diff_tariff.setter
+    def Diff_tariff(self, value):
+        self._diff_tariff = value
+
+    @property
+    def Presystem_price(self):
+        return self._presystem_price
+
+    @Presystem_price.setter
+    def Presystem_price(self, value):
+        self._presystem_price = value
+
+    @property
+    def Operator_name_exp(self):
+        if self.Operator_name is None:
+            self.Operator_name = "made01"
+        elif str(self.Operator_name).upper().startswith("telia".upper()):
+            self.Operator_name = "telia"
+        self.Operator_name = self.Operator_name.replace("[", "")
+        self.Operator_name = self.Operator_name.replace("[", "")
+        self.Operator_name = self.Operator_name.replace("_", "")
+        s1 = self.Operator_name
+        if len(self.Operator_name) < 6:
+            s1 = pad_value(self.Operator_name, " ", PadLetter.FROM_BEGIN, 6)
+        elif len(self.Operator_name) > 6:
+            s1 = self.Operator_name[0:6]
+        return s1
+
+    @property
+    def A_no_exp(self):
+        s1 = self.clear_area_code(self.A_no)
+        s1 = pad_value(s1, " ", PadLetter.FROM_END, 20)
+        return s1
+
+    @property
+    def B_no_exp(self):
+        if len(self.B_no) < 20:
+            s1 = pad_value(self.B_no, " ", PadLetter.FROM_END, 20)
+        return s1
+
+    @property
+    def C_no_exp(self):
+        s1 = self.clear_area_code(self.C_no)
+        s1 = pad_value(s1, " ", PadLetter.FROM_END, 20)
+        return s1
+
+    def clear_area_code(self, phone_no):
+        s1 = None
+        if phone_no is not None:
+            if str(phone_no).startswith("0046"):
+                s1 = "0" + phone_no[4:]
+            elif str(phone_no).startswith("+46"):
+                s1 = "0" + phone_no[3:]
+            elif str(phone_no).startswith("46"):
+                s1 = "0" + phone_no[2:]
+            elif str(phone_no).startswith("+"):
+                s1 = "00" + phone_no[1:]
+            else:
+                s1 = phone_no
+        return s1
+
+
+class SergelExportRow:
+
+    def __init__(self):
+        self._a_no_is_null = None
+        self._exported_recs = None
+        self._selected_recs = None
+        self._xId = None
+        self._xCreated = None
+        self._xModified = None
+        self._last_file_seqNr = None
+        self._last_rec_seqNr = None
+        self._last_row_id = None
+
+    @property
+    def xId(self):
+        return self._xId
+
+    @xId.setter
+    def xId(self, value):
+        self._xId = value
+
+    @property
+    def xCreated(self):
+        return self._xCreated
+
+    @xCreated.setter
+    def xCreated(self, value):
+        self._xCreated = value
+
+    @property
+    def xModified(self):
+        return self._xModified
+
+    @xModified.setter
+    def xModified(self, value):
+        self._xModified = value
+
+    @property
+    def Last_exp_file_seqNr(self):
+        return self._last_file_seqNr
+
+    @Last_exp_file_seqNr.setter
+    def Last_exp_file_seqNr(self, value):
+        self._last_file_seqNr = value
+
+    @property
+    def Last_exp_rec_seqNr(self):
+        return self._last_rec_seqNr
+
+    @Last_exp_rec_seqNr.setter
+    def Last_exp_rec_seqNr(self, value):
+        self._last_rec_seqNr = value
+
+    @property
+    def Last_row_id(self):
+        return self._last_row_id
+
+    @Last_row_id.setter
+    def Last_row_id(self, value):
+        self._last_row_id = value
+
+    @property
+    def Selected_recs(self):
+        return self._selected_recs
+
+    @Selected_recs.setter
+    def Selected_recs(self, value):
+        self._selected_recs = value
+
+    @property
+    def Imported_recs(self):
+        return self._imported_recs
+
+    @Imported_recs.setter
+    def Imported_recs(self, value):
+        self._imported_recs = value
+
+    @property
+    def Exported_recs(self):
+        return self._exported_recs
+
+    @Exported_recs.setter
+    def Exported_recs(self, value):
+        self._exported_recs = value
+
+    @property
+    def Error_recs(self):
+        return self._error_recs
+
+    @Error_recs.setter
+    def Error_recs(self, value):
+        self._error_recs = value
+
+    @property
+    def A_no_is_null(self):
+        return self._a_no_is_null
+
+    @A_no_is_null.setter
+    def A_no_is_null(self, value):
+        self._a_no_is_null = value
+
+
+def pad_value(original, pad_symbol, pad_from, width_str):
+    if original is None:
+        original = ""
+    new_str = original
+
+    if len(original) < width_str:
+        if pad_from == PadLetter.FROM_BEGIN:  # 'Hi' -> '     Hi' 123 -> '00000123'
+            new_str = '{message:{fill}{align}{width}}'.format(message=original, fill=pad_symbol, align='>',
+                                                              width=width_str, )
+        elif pad_from == PadLetter.FROM_END:  # 'Hi     '
+            new_str = '{message:{fill}{align}{width}}'.format(message=original, fill=pad_symbol, align='<',
+                                                              width=width_str, )
+
+    return new_str

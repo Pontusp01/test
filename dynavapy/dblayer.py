@@ -1,6 +1,7 @@
-from core import CalculationLayer
+from core import CalculationLayer, SergelExportRow
 from core import DBFacade
 import logging
+from datetime import datetime, timedelta
 
 
 class AggregateMockDB(DBFacade):
@@ -51,10 +52,10 @@ class AggregatedData(CalculationLayer):
             sql += group_by + ","
 
         sql += "round(SUM(BelTot)/100000, 2) as belopp, " \
-              "SUM(QtyTrn) as Antalsamtal, " \
-              "sum(QtySec) as sekunder " \
-              "FROM aggregated_data.aggregated_data WHERE " \
-              "Period = " + str(period) + " "
+               "SUM(QtyTrn) as Antalsamtal, " \
+               "sum(QtySec) as sekunder " \
+               "FROM aggregated_data.aggregated_data WHERE " \
+               "Period = " + str(period) + " "
         if comp_code:
             t = ",".join([f"'{elem}'" for elem in comp_code])
             sql += " AND CompCode in (" + t + ")"
@@ -133,5 +134,274 @@ class EBS_CDR(CalculationLayer):
         return list(self.dbs.values())[0].select(sql)
 
 
+class AceDebitingSergel(CalculationLayer):
 
+    def __init__(self, name):
+        super().__init__(name)
+        self.data_base_ace = None
+        self.data_base_sergel = None
 
+    def setup(self, all_dbs, calc_config):
+        db_name = calc_config['DBName']  # "DBName": "CGINTERFACE_EXT"
+        db_ace = all_dbs[db_name]  # Database {name CGINTERFACE_EXT}
+        # self.dbs[calc_config['DBName']] = all_dbs[calc_config['DBName']]
+        self.dbs[db_name] = db_ace
+        self.data_base_ace = db_ace
+        db_sergel = all_dbs["Dynava_SE"]
+        self.data_base_sergel = db_sergel
+
+    def generate_data(self, **kwargs):
+        start_date = None
+        end_date = None
+        tariff_class = None
+        operator_id = None
+        deb = None
+        cred = None
+        group_by = None
+        sergel_exp_row = SergelExportRow()
+
+        for key, value in kwargs.items():
+            if key == 'start_date':
+                start_date = value
+            elif key == 'end_date':
+                end_date = value
+            elif key == "tariff_class":
+                tariff_class = value
+            elif key == 'operator_id':
+                operator_id = value
+            elif key == 'deb':
+                deb = value
+            elif key == 'cred':
+                cred = value
+            elif key == 'group_by':
+                group_by = value
+            elif key == 'sergelExport':
+                sergel_exp_row = value
+
+        where = ""
+        sql = ""
+
+        # last_selection_row_id = 1946971
+        # begin_selection_date_time = "'2023-09-01 00:00:00.001'"
+        # end_selection_date_time = "'2023-09-02 23:59:59.999'"
+
+        # class datetime.timedelta(days=10, seconds=40, microseconds=10, milliseconds=60, minutes=10, hours=4, weeks=8)
+        now = datetime.now()
+        beginDate = now + timedelta(days=-133)  # (days=-7)
+        endDate = now + timedelta(days=-127, hours=-2)  # (hours=-2)
+        s1 = beginDate.strftime("%Y-%m-%d %H:%M:%S")
+        # print("Begin date:", s1)
+        s1 = endDate.strftime("%Y-%m-%d %H:%M:%S")
+        # print("End date:", s1)
+
+        sql = "select count(*) as antal FROM [CGINTERFACE_EXT].[dbo].[cg_hist_contact]"
+
+        last_selection_row_id = sergel_exp_row.xId  # 1946971
+        begin_selection_date_time = beginDate.strftime("%Y-%m-%d %H:%M:%S")  # "'2023-09-01 00:00:00.001'"
+        end_selection_date_time = endDate.strftime("%Y-%m-%d %H:%M:%S")  # "'2023-09-02 23:59:59.999'"
+        # begin_selection_date_time = "2023-09-01 00:00:00.001"
+        # end_selection_date_time = "2023-09-02 23:59:59.999"
+        logging.info("Last RowId: "+str(last_selection_row_id)+", create time > " +
+                     begin_selection_date_time+", create time < "+end_selection_date_time)
+        sql = "select contact.contact_id as call_tag,"
+        sql += "contact.row_id as row_id,"
+        sql += "'A' as charged_part,"
+        sql += "CONVERT(VARCHAR(8),contact.create_time,112) as call_date,"
+        sql += "case when contact.entrance_escpoint like '118%' then replace(convert(varchar," \
+               "contact.contact_established_time,108),':','')"
+        sql += "else replace(convert(varchar,contact.create_time,108),':','') end as call_start_time,"
+        sql += "contact.create_time,"
+        sql += "contact.contact_established_time,"
+        sql += "contact.close_time,"
+        sql += "case when contact.entrance_escpoint like '118%' then DATEDIFF(ss,contact.contact_established_time," \
+               "contact.close_time)"
+        sql += "else DATEDIFF(ss,contact.create_time,contact.close_time) end as call_duration,"
+        sql += "DATEDIFF(ss,contact.create_time,contact.close_time) as call_duration_long,"
+        sql += "DATEDIFF(ss,contact.create_time,contact.contact_established_time) as durationdiff,"
+        sql += "contact.entrance_escpoint,"
+        sql += "contact.contact_source_type,"
+        sql += "contact.release_type,"
+        sql += "contact.errand_id,"
+        sql += "contact.feedback,"
+        sql += "contact.target_domain,"
+        sql += "case when ivr_udata.udata_value is not null then ivr_udata.udata_value "
+        sql += "else udata.udata_value end as a_no,"
+        sql += "case when contact.entrance_escpoint like '118%' then contact.entrance_escpoint "
+        sql += "when contact.entrance_escpoint like 'KS Teleinfo%' then contact.entrance_escpoint "
+        sql += "when contact.entrance_escpoint like 'KS Ahhaaa%' then contact.entrance_escpoint "
+        sql += "when contact.entrance_escpoint like 'KS 118118%' then contact.entrance_escpoint "
+        sql += "else '90180' end as b_no,"
+        sql += "NULL as c_no,"
+        sql += "agent.agent_name as operator_name "
+        sql += "from "
+        sql += "[CGINTERFACE_EXT].[dbo].[cg_hist_contact] as contact "
+        sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_agent_contact] as agent on "
+        sql += "agent.contact_id=contact.contact_id and agent.agent_name=contact.destination_party "
+        sql += "left join [CGINTERFACE_EXT].[dbo].[cg_hist_ivr_measuring_data] as ivr_data on "
+        sql += "ivr_data.contact_id=contact.contact_id and ivr_data.point_id='192.30' "
+        sql += "left join [CGINTERFACE_EXT].[dbo].[cg_hist_ivr_measuring_udata] as ivr_udata on "
+        sql += "ivr_udata.uuid=ivr_data.uuid and ivr_udata.seq_no=2 "
+        sql += "left join [CGINTERFACE_EXT].[dbo].[cg_hist_udata] as udata on "
+        sql += "udata.contact_id=contact.contact_id and udata.udata_key='ivCustomerAddressSrv' "
+        sql += "where "
+        sql += "contact.row_id > " + str(last_selection_row_id) + " and "
+        # sql += "contact.row_id in (1946972,1946973,1946975,1946977) and "
+        sql += "contact.create_time > '" + begin_selection_date_time + "' and "
+        sql += "contact.create_time < '" + end_selection_date_time + "' and "
+        sql += "contact.close_time is not null and "
+        sql += "("
+        sql += "("
+        sql += "(contact.entrance_escpoint like '118%' or contact.entrance_escpoint like 'KS %') and "
+        sql += "(contact.contact_established_time is not null) and "
+        sql += "(contact.contact_source_type = 'ivr') and "
+        sql += "(contact.release_type in ('release','transferedOutbound')) "
+        sql += ") "
+        sql += "or "
+        sql += "("
+        sql += "(contact.contact_source_type='callback') and "
+        sql += "(contact.errand_id= '114') and "
+        sql += "("
+        sql += "((contact.release_type ='release') and "
+        sql += "(contact.feedback ='endContact') and "
+        sql += "(contact.target_domain='dynvackningcb')) "
+        sql += "or "
+        sql += "((contact.release_type ='systemDrop') and "
+        sql += "(contact.feedback ='deletedBySystem') and "
+        sql += "(contact.target_domain is null))"
+        sql += ")"
+        sql += ")"
+        sql += ") "
+        sql += "order by contact.row_id"
+
+        # just for testing MSSQL communication reason
+        # sql = "select contact.contact_id as call_tag,"
+        # sql += "contact.row_id as row_id,"
+        # sql += "'A' as charged_part,"
+        # sql += "CONVERT(VARCHAR(8),contact.create_time,112) as call_date "
+        # sql += "from "
+        # sql += "[CGINTERFACE_EXT].[dbo].[cg_hist_contact] as contact "
+        # sql += "where "
+        # sql += "contact.row_id in (2155431,1946997,1946974) "
+        # sql += "order by contact.row_id"
+
+        mssql_facade = list(self.dbs.values())[0]  # just for test
+        db_conn_name = self.name  # "Name": "CGINTERFACE_EXT" # just for test
+        mssql_facadeII = self.data_base_ace
+        # return list(self.dbs.values())[0].select(sql) # old code
+        try:
+            sql_list_result = mssql_facadeII.select(sql)
+        except Exception as e:
+            # logging.critical("Select Sergel export records failed! SQL: " + sql, exc_info=True)
+            # sql_list_result = None
+            #raise Exception("Select Sergel export records failed! SQL: " + sql, e.args)
+            raise Exception(e)
+
+        return sql_list_result
+
+    def generate_sergel_export(self, **kwargs):
+        sql_result_list = []
+        start_date = None
+        end_date = None
+        tariff_class = None
+        operator_id = None
+        deb = None
+        cred = None
+        group_by = None
+
+        where = ""
+        sql = ""
+
+        sql = "select top (1) xID,"
+        sql += "xCreated,"
+        sql += "xModified,"
+        sql += "LastFileSeqNr,"
+        sql += "LastRecSeqNr,"
+        sql += "LastRowID "
+        sql += "from "
+        sql += "[Dynava_SE].[dbo].[SergelExport] "
+        sql += "order by xID DESC"
+
+        # return list(self.dbs.values())[0].select(sql) # old code
+        db_conn_name = self.name  # "Name": "CGINTERFACE_EXT" # just for test
+        mssql_facadeII = self.data_base_sergel  # "Name": "Dynava_SE"
+        try:
+            sql_result_list = mssql_facadeII.select(sql)
+        except Exception as e:
+            raise Exception(e)
+
+        return sql_result_list
+
+    def insert_sergel_exp_row(self, **kwargs):
+        result = 0
+        start_date = None
+        end_date = None
+        tariff_class = None
+        operator_id = None
+        deb = None
+        cred = None
+        group_by = None
+        sergel_exp_row = SergelExportRow()
+        sergel_insert_row = SergelExportRow()
+
+        for key, value in kwargs.items():
+            if key == 'start_date':
+                start_date = value
+            elif key == 'end_date':
+                end_date = value
+            elif key == "tariff_class":
+                tariff_class = value
+            elif key == 'operator_id':
+                operator_id = value
+            elif key == 'deb':
+                deb = value
+            elif key == 'cred':
+                cred = value
+            elif key == 'group_by':
+                group_by = value
+            elif key == 'sergelExport':
+                sergel_exp_row = value
+            elif key == 'sergelInsert':
+                sergel_insert_row = value
+
+        where = ""
+        sql = ""
+
+        now = datetime.now()
+        s1 = now.strftime("%Y-%m-%d %H:%M:%S")
+        xCreated_date_time = now.strftime("%Y-%m-%d %H:%M:%S")  # "'2023-09-01 00:00:00.001'"
+
+        sql = "insert into [Dynava_SE].[dbo].[SergelExport] ("
+        sql += "xID,"
+        sql += "xCreated,"
+        sql += "xModified,"
+        sql += "LastFileSeqNr,"
+        sql += "LastRecSeqNr,"
+        sql += "LastRowID,"
+        sql += "SelectedRecs,"
+        sql += "ImportedRecs,"
+        sql += "ExportedRecs,"
+        sql += "ErrorRecs,"
+        sql += "AnoIsNull) "
+        sql += "values ("
+        sql += str(sergel_insert_row.xId) + ","
+        sql += "'" + xCreated_date_time + "',"
+        sql += "'" + xCreated_date_time + "',"
+        sql += str(sergel_insert_row.Last_exp_file_seqNr) + ","
+        sql += str(sergel_insert_row.Last_exp_rec_seqNr) + ","
+        sql += str(sergel_insert_row.Last_row_id) + ","
+        sql += str(sergel_insert_row.Selected_recs) + ","
+        sql += str(sergel_insert_row.Imported_recs) + ","
+        sql += str(sergel_insert_row.Exported_recs) + ","
+        sql += str(sergel_insert_row.Error_recs) + ","
+        sql += str(sergel_insert_row.A_no_is_null) + ")"
+        try:
+            db_conn_name = self.name  # "Name": "CGINTERFACE_EXT" # just for test
+            mssql_facadeII = self.data_base_sergel  # "Name": "Dynava_SE"
+            result = mssql_facadeII.insert(sql)
+        except Exception as e:
+            # logging.critical("Could not create next Sergel export settings record! Export aborted, SQL: " + sql,
+            #                 exc_info=True)
+            raise Exception(e)
+            result = -1
+
+        return result

@@ -17,7 +17,8 @@
             "User": "User",
             "Password": "Password",
             "Database": "Database",
-            "Name": "MockDB"
+            "Name": "MockDB",
+            "Environment": "Test"
         },
         {
             "Module": "dblayer",
@@ -26,7 +27,8 @@
             "User": "User",
             "Password": "Password",
             "Database": "Database",
-            "Name": "AggregateMockDB"
+            "Name": "AggregateMockDB",
+            "Environment": "Test"
         },
         {
             "Module": "core",
@@ -35,7 +37,8 @@
             "User": "sa",
             "Password": "Basill10%",
             "Database": "aggregated_data",
-            "Name": "AggregateDataTest"
+            "Name": "AggregateDataTest",
+            "Environment": "Test"
         },
         {
             "Module": "core",
@@ -44,7 +47,8 @@
             "User": "sa",
             "Password": "Basill10%",
             "Database": "aggregated_data",
-            "Name": "AggregateDataPoolTest"
+            "Name": "AggregateDataPoolTest",
+            "Environment": "Test"
         },
         {
             "Module": "core",
@@ -53,9 +57,29 @@
             "User": "sa",
             "Password": "Basill10%",
             "Database": "ebs_cdr",
-            "Name": "EBS_CDRPoolTest"
+            "Name": "EBS_CDRPoolTest",
+            "Environment": "Test"
+        },
+        {
+            "Module": "core",
+            "Class": "MSSQLFacade",
+            "Host": "10.62.11.89\\SQLEXPRESS",
+            "User": "sa",
+            "Password": "sysop",
+            "Database": "CGINTERFACE_EXT",
+            "Name": "CGINTERFACE_EXT",
+            "Environment": "Test"
+        },
+        {
+            "Module": "core",
+            "Class": "MSSQLFacade",
+            "Host": "10.62.11.89\\SQLEXPRESS",
+            "User": "sa",
+            "Password": "sysop",
+            "Database": "Dynava_SE",
+            "Name": "Dynava_SE",
+            "Environment": "Test"
         }
-
     ],
     "Calculations": [
          {
@@ -75,6 +99,18 @@
              "Class": "MockCalculation",
              "Name": "MockCalc",
              "DBName": "MockDB"
+         },
+         {
+             "Module": "dblayer",
+             "Class": "AceDebitingSergel",
+             "Name": "CGINTERFACE_EXT",
+             "DBName": "CGINTERFACE_EXT"
+         },
+         {
+             "Module": "dblayer",
+             "Class": "AceDebitingSergel",
+             "Name": "Dynava_SE",
+             "DBName": "Dynava_SE"
          }
      ],
      "Reports": [
@@ -131,6 +167,14 @@
              "CalculationNames": "Aggregated",
              "OutputPath": "reports",
              "ConfigFile": "conf/fakturering.json"
+         },
+         {
+             "Module": "reports",
+             "Class": "AceDebiting",
+             "Name": "AceDeb",
+             "CalculationNames": "CGINTERFACE_EXT,Dynava_SE",
+             "OutputPath": "reports",
+             "ConfigFile": "conf/acedeb.json"
          }
      ]
 }
