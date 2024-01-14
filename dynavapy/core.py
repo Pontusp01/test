@@ -17,12 +17,12 @@ from urllib.parse import parse_qs
 from enum import Enum
 
 
-class PadLetter(Enum):
+class PadConfLetter(Enum):
     FROM_BEGIN = 0
     FROM_END = 1
 
 
-class CallPriceType(Enum):
+class CallPriceCalcType(Enum):
     MANUAL = 0
     FIXED = 1
     START = 2
@@ -597,23 +597,25 @@ class WebApplication(Application):
             pass
 
 
+def clear_area_code(phone_no):
+    s1 = None
+    if phone_no is not None:
+        if str(phone_no).startswith("0046"):
+            s1 = "0" + phone_no[4:]
+        elif str(phone_no).startswith("+46"):
+            s1 = "0" + phone_no[3:]
+        elif str(phone_no).startswith("46"):
+            s1 = "0" + phone_no[2:]
+        elif str(phone_no).startswith("+"):
+            s1 = "00" + phone_no[1:]
+        else:
+            s1 = phone_no
+    return s1
+
+
 class SergelRow:
 
-    def __init__(self):
-        self._b_no_charge = None
-        self._netwIdAnoTelenor = None
-        self._diff_tariff = None
-        self._time_price = None
-        self._max_price = None
-        self._min_price = None
-        self._start_price = None
-        self._man_price = None
-        self._netwIdBno = None
-        self._netwIdAno = None
-        self._opIdB = None
-        self._opIdA = None
-        self._presystem_price = None
-        self._tariff_class = None
+    def __init__(self, imp_b_no):
         self._xId = None
         self._yId = None
         self._call_tag = None
@@ -633,10 +635,84 @@ class SergelRow:
         self._feedback = None
         self._target_domain = None
         self._close_time = None
+        self._tariff_class = None
         self._a_no = None
-        self._b_no = None
+        self._b_no_orig = imp_b_no
+        self._b_no = imp_b_no
+        match imp_b_no:
+            case '118888':
+                self._b_no_tariff_class = '118118'
+            case '118999':
+                self._b_no_tariff_class = '118118'
+            case '118116':
+                self._b_no_tariff_class = '118118'
+            case '118101':
+                self._b_no_tariff_class = '118100'
+            case '118117':
+                self._b_no_tariff_class = '118229'
+            case default:
+                self._b_no_tariff_class=imp_b_no
+
         self._c_no = None
         self._operator_name = None
+        self._man_price = 0  # [0]
+        self._fixed_price = 0  # [1]
+        self._start_price = 0  # [2]
+        self._min_price = 0  # [3]
+        self._max_price = 0  # [4]
+        self._time_price = 0  # [5]
+        self._diff_tariff = 0  # [6]
+        self._presystem_price = 0  # [7]
+        self._netwIdAnoTelenor = None
+        self._netwIdBnoTelenor = None
+        self._netwIdBno = None
+        self._netwIdAno = None
+        self._opIdA = None
+        self._opIdB = None
+
+    def Clone(self):
+        newRow = SergelRow(self.B_no)
+        newRow.set_xId(self.get_xId())
+        newRow.yId = self.yId
+        newRow.set_call_tag(self.get_call_tag())
+        newRow.set_row_id(self.get_row_id())
+        newRow.set_charged_part(self.get_charged_part())
+        newRow.set_call_date(self.get_call_date())
+        newRow.Call_start_time = self.Call_start_time
+        newRow.Create_time = self.Create_time
+        newRow.Contact_established_time = self.Contact_established_time
+        newRow.Call_duration = self.Call_duration
+        newRow.Call_duration_long= self.Call_duration_long
+        newRow.Duration_diff = self.Duration_diff
+        newRow.Entrance_escpoint = self.Entrance_escpoint
+        newRow.Contact_source_type = self.Contact_source_type
+        newRow.Release_type = self.Release_type
+        newRow.Errand_id = self.Errand_id
+        newRow.Feedback = self.Feedback
+        newRow.Target_domain = self.Target_domain
+        newRow.Close_time = self.Close_time
+        newRow.Tariff_class = self.Tariff_class
+        newRow.A_no = self.A_no
+        # self._b_no_orig = imp_b_no
+        # self._b_no = imp_b_no
+        # self._b_no_tariff_class =
+        newRow.C_no = self.C_no
+        newRow.Operator_name = self.Operator_name
+        newRow.Man_price = self.Man_price  # [0]
+        newRow.Fixed_price = self.Fixed_price  # [1]
+        newRow.Start_price = self.Start_price  # [2]
+        newRow.Min_price = self.Min_price  # [3]
+        newRow.Max_price = self.Max_price  # [4]
+        newRow.Time_price = self.Time_price  # [5]
+        newRow.Diff_tariff = self.Diff_tariff  # [6]
+        newRow.Presystem_price = self.Presystem_price  # [7]
+        newRow.NetwIdAnoTelenor = self.NetwIdAnoTelenor
+        newRow.NetwIdBnoTelenor = self.NetwIdBnoTelenor
+        newRow.NetwIdBno = self.NetwIdBno
+        newRow.NetwIdAno = self.NetwIdAno
+        newRow.OpIdA = self.OpIdA
+        newRow.OpIdB = self.OpIdB
+        return newRow
 
     def get_xId(self):
         return self._xId
@@ -789,43 +865,20 @@ class SergelRow:
         self._a_no = value
 
     @property
+    def B_no_orig(self):
+        return self._b_no_orig
+
+    @property
+    def B_no_tariff_class(self):
+        return self._b_no_tariff_class
+
+    @property
     def B_no(self):
         return self._b_no
 
     @B_no.setter
     def B_no(self, value):
-        if value is not None:
-            match value:
-                case "118888":
-                    self._b_no_charge = "118118"
-                case "118999":
-                    self._b_no_charge = "118118"
-                case "118116":
-                    self._b_no_charge = "118118"
-                case "118101":
-                    self._b_no_charge = "118100"
-                case "118117":
-                    self._b_no_charge = "118229"
-                case "KS Teleinfo":
-                    self._b_no_charge = "118800"
-                case "KS Ahhaaa":
-                    self._b_no_charge = "118100"
-                case "KS 118118":
-                    self._b_no_charge = "118118"
-                case default:
-                    self._b_no_charge = value
-
         self._b_no = value
-
-    @property
-    def B_no_charge(self):
-        return self._b_no_charge
-
-    @B_no_charge.setter
-    def B_no_charge(self, value):
-        if value is None:
-            value = ""
-        self._b_no_charge = value
 
     @property
     def C_no(self):
@@ -976,57 +1029,25 @@ class SergelRow:
         self.Operator_name = self.Operator_name.replace("_", "")
         s1 = self.Operator_name
         if len(self.Operator_name) < 6:
-            s1 = pad_value(self.Operator_name, " ", PadLetter.FROM_BEGIN, 6)
+            s1 = pad_value(self.Operator_name, " ", PadConfLetter.FROM_BEGIN, 6)
         elif len(self.Operator_name) > 6:
             s1 = self.Operator_name[0:6]
-        return s1
-
-    @property
-    def A_no_exp(self):
-        s1 = self.clear_area_code(self.A_no)
-        s1 = pad_value(s1, " ", PadLetter.FROM_END, 20)
-        return s1
-
-    @property
-    def B_no_exp(self):
-        if len(self.B_no) < 20:
-            s1 = pad_value(self.B_no, " ", PadLetter.FROM_END, 20)
-        return s1
-
-    @property
-    def C_no_exp(self):
-        s1 = self.clear_area_code(self.C_no)
-        s1 = pad_value(s1, " ", PadLetter.FROM_END, 20)
-        return s1
-
-    def clear_area_code(self, phone_no):
-        s1 = None
-        if phone_no is not None:
-            if str(phone_no).startswith("0046"):
-                s1 = "0" + phone_no[4:]
-            elif str(phone_no).startswith("+46"):
-                s1 = "0" + phone_no[3:]
-            elif str(phone_no).startswith("46"):
-                s1 = "0" + phone_no[2:]
-            elif str(phone_no).startswith("+"):
-                s1 = "00" + phone_no[1:]
-            else:
-                s1 = phone_no
         return s1
 
 
 class SergelExportRow:
 
     def __init__(self):
-        self._a_no_is_null = None
-        self._exported_recs = None
-        self._selected_recs = None
         self._xId = None
         self._xCreated = None
         self._xModified = None
         self._last_file_seqNr = None
         self._last_rec_seqNr = None
         self._last_row_id = None
+        self._exported_recs = None
+        self._selected_recs = None
+        self._a_no_is_null = None
+        self._added_settle_no = None
 
     @property
     def xId(self):
@@ -1116,6 +1137,14 @@ class SergelExportRow:
     def A_no_is_null(self, value):
         self._a_no_is_null = value
 
+    @property
+    def Added_settle_no(self):
+        return self._added_settle_no
+
+    @Added_settle_no.setter
+    def Added_settle_no(self, value):
+        self._added_settle_no = value
+
 
 def pad_value(original, pad_symbol, pad_from, width_str):
     if original is None:
@@ -1123,10 +1152,10 @@ def pad_value(original, pad_symbol, pad_from, width_str):
     new_str = original
 
     if len(original) < width_str:
-        if pad_from == PadLetter.FROM_BEGIN:  # 'Hi' -> '     Hi' 123 -> '00000123'
+        if pad_from == PadConfLetter.FROM_BEGIN:  # 'Hi' -> '     Hi' 123 -> '00000123'
             new_str = '{message:{fill}{align}{width}}'.format(message=original, fill=pad_symbol, align='>',
                                                               width=width_str, )
-        elif pad_from == PadLetter.FROM_END:  # 'Hi     '
+        elif pad_from == PadConfLetter.FROM_END:  # 'Hi     '
             new_str = '{message:{fill}{align}{width}}'.format(message=original, fill=pad_symbol, align='<',
                                                               width=width_str, )
 

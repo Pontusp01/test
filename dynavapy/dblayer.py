@@ -187,8 +187,8 @@ class AceDebitingSergel(CalculationLayer):
 
         # class datetime.timedelta(days=10, seconds=40, microseconds=10, milliseconds=60, minutes=10, hours=4, weeks=8)
         now = datetime.now()
-        beginDate = now + timedelta(days=-133)  # (days=-7)
-        endDate = now + timedelta(days=-127, hours=-2)  # (hours=-2)
+        beginDate = now + timedelta(days=-136)  # (days=-7) # 14/1 -> 31/8 = 136
+        endDate = now + timedelta(days=-130, hours=-2)  # (hours=-2)
         s1 = beginDate.strftime("%Y-%m-%d %H:%M:%S")
         # print("Begin date:", s1)
         s1 = endDate.strftime("%Y-%m-%d %H:%M:%S")
@@ -381,7 +381,8 @@ class AceDebitingSergel(CalculationLayer):
         sql += "ImportedRecs,"
         sql += "ExportedRecs,"
         sql += "ErrorRecs,"
-        sql += "AnoIsNull) "
+        sql += "AnoIsNull,"
+        sql += "AddedSettleNo) "
         sql += "values ("
         sql += str(sergel_insert_row.xId) + ","
         sql += "'" + xCreated_date_time + "',"
@@ -393,7 +394,8 @@ class AceDebitingSergel(CalculationLayer):
         sql += str(sergel_insert_row.Imported_recs) + ","
         sql += str(sergel_insert_row.Exported_recs) + ","
         sql += str(sergel_insert_row.Error_recs) + ","
-        sql += str(sergel_insert_row.A_no_is_null) + ")"
+        sql += str(sergel_insert_row.A_no_is_null) + ","
+        sql += str(sergel_insert_row.Added_settle_no)+")"
         try:
             db_conn_name = self.name  # "Name": "CGINTERFACE_EXT" # just for test
             mssql_facadeII = self.data_base_sergel  # "Name": "Dynava_SE"
