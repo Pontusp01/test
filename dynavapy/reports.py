@@ -52,7 +52,7 @@ class TeleiSpecReport(ReportLayer):
         worksheet = workbook.add_worksheet()
         worksheet.write(0, 0, "118800 sms " + period)
 
-        worksheet.write(1, 0, "Tjänst åäö ÅÄÖ")
+        worksheet.write(1, 0, "Tjänst")
         worksheet.write(1, 1, "CompCode")
         worksheet.write(1, 2, "Artikel deb.")
         worksheet.write(1, 3, "Text på artikel")

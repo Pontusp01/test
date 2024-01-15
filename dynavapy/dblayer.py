@@ -187,8 +187,8 @@ class AceDebitingSergel(CalculationLayer):
 
         # class datetime.timedelta(days=10, seconds=40, microseconds=10, milliseconds=60, minutes=10, hours=4, weeks=8)
         now = datetime.now()
-        beginDate = now + timedelta(days=-136)  # (days=-7) # 14/1 -> 31/8 = 136
-        endDate = now + timedelta(days=-130, hours=-2)  # (hours=-2)
+        beginDate = now + timedelta(days=-7)  # (days=-136)  # (days=-7) # 14/1 -> 31/8 = 136
+        endDate = now + timedelta(hours=-2)  # (days=-130, hours=-2)  #
         s1 = beginDate.strftime("%Y-%m-%d %H:%M:%S")
         # print("Begin date:", s1)
         s1 = endDate.strftime("%Y-%m-%d %H:%M:%S")

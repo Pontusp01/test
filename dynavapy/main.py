@@ -12,7 +12,6 @@ if __name__ == '__main__':
     parser.add_argument('-r', "--Report", default=None, help="Report to process")
     parser.add_argument('-p', "--Period", default=None, help="Period")
     parser.add_argument('-a', "--Application", default=None, help="Application class")
-    parser.add_argument('-e', "--Environment", default="prod", help="System running in test or prod")
     args = parser.parse_args()
 
     if args.Config:
@@ -28,9 +27,6 @@ if __name__ == '__main__':
 
         if args.Application:
             json['Application']['Class'] = args.Application
-
-        if args.Environment:
-            json['Application']['Environment'] = args.Environment
 
         app_class = getattr(core, json['Application']['Class'])
         app = app_class()

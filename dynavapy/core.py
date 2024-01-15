@@ -294,7 +294,6 @@ class Application:
         self.report = None
         self.period = None
         self.output_path = None
-        self.app_environment = None
 
     def setup(self, config):
         # setup logging
@@ -310,11 +309,6 @@ class Application:
         else:
             logging.basicConfig(format=log_format, level=dbg_level, encoding='utf-8')
 
-        if config['Application']['Environment'] != "":
-            self.app_environment = config['Application']['Environment']
-        else:
-            self.app_environment = "test"
-
         logging.info("========================================= System start=========================================")
         logging.info("Application class: %s", config['Application']['Class'])
 
@@ -323,14 +317,10 @@ class Application:
             module = __import__(db_conf['Module'])
             db_class = getattr(module, db_conf['Class'])
             db = db_class(db_conf['Host'], db_conf['User'], db_conf['Password'], db_conf['Database'], db_conf['Name'])
-            if db_conf['Environment'] == self.app_environment:
-                logging.info("Connecting to %s, database: %s on: %s...", db.name, db.database, db.host)
-                db.connect()
-                logging.info("Connected")
-                self.dbs[db.name] = db
-            else:
-                logging.info("No connecting to %s database %s on %s...", db.name, db.database, db.host)
-                self.dbs[db.name] = db
+            logging.info("Connecting to %s, database: %s on: %s...", db.name, db.database, db.host)
+            db.connect()
+            logging.info("Connected")
+            self.dbs[db.name] = db
 
         calculation_list = config['Calculations']
         for c in calculation_list:
