@@ -54,8 +54,25 @@
             "Password": "Basill10%",
             "Database": "ebs_cdr",
             "Name": "EBS_CDRPoolTest"
+        },
+        {
+            "Module": "core",
+            "Class": "MSSQLFacade",
+            "Host": "10.62.11.89\\SQLEXPRESS",
+            "User": "sa",
+            "Password": "sysop",
+            "Database": "CGINTERFACE_EXT",
+            "Name": "CGINTERFACE_EXT"
+        },
+        {
+            "Module": "core",
+            "Class": "MSSQLFacade",
+            "Host": "10.62.11.89\\SQLEXPRESS",
+            "User": "sa",
+            "Password": "sysop",
+            "Database": "Dynava_SE",
+            "Name": "Dynava_SE"
         }
-
     ],
     "Calculations": [
          {
@@ -75,6 +92,18 @@
              "Class": "MockCalculation",
              "Name": "MockCalc",
              "DBName": "MockDB"
+         },
+         {
+             "Module": "dblayer",
+             "Class": "AceDebitingSergel",
+             "Name": "CGINTERFACE_EXT",
+             "DBName": "CGINTERFACE_EXT"
+         },
+         {
+             "Module": "dblayer",
+             "Class": "AceDebitingSergel",
+             "Name": "Dynava_SE",
+             "DBName": "Dynava_SE"
          }
      ],
      "Reports": [
@@ -131,6 +160,14 @@
              "CalculationNames": "Aggregated",
              "OutputPath": "reports",
              "ConfigFile": "conf/fakturering.json"
+         },
+         {
+             "Module": "reports",
+             "Class": "AceDebiting",
+             "Name": "AceDeb",
+             "CalculationNames": "CGINTERFACE_EXT,Dynava_SE",
+             "OutputPath": "reports",
+             "ConfigFile": "conf/acedeb.json"
          }
      ]
 }

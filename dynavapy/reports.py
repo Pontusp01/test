@@ -1,10 +1,14 @@
+import os
+from typing import List, Type
 
 import xlsxwriter
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
-from core import ReportLayer
+from core import ReportLayer, SergelExportRow, SergelRow, pad_value, PadConfLetter, CallPriceCalcType, clear_area_code
 from core import ConfigurationError
 import logging
+
+from dynavapy import dblayer
 
 
 class TeleiSpecReport(ReportLayer):
@@ -173,9 +177,8 @@ class TeleiSpecReport(ReportLayer):
             worksheet.write(row, 3, pdata['text'])
             worksheet.write(row, 4, antalSamtal)
             worksheet.write(row, 5, price)
-            belopp = round(float(antalSamtal)*price)
+            belopp = round(float(antalSamtal) * price)
             worksheet.write(row, 6, belopp)
-
 
         """
         print(data)
@@ -205,7 +208,7 @@ class ValitiveReport(ReportLayer):
 
     def __init__(self, name):
         super().__init__(name)
-        self.comp_codes = ['AHHAA','AHHAV','AHHA1','AHHA2','AHHAQ']
+        self.comp_codes = ['AHHAA', 'AHHAV', 'AHHA1', 'AHHA2', 'AHHAQ']
         self.output_path = None
         self.promis_data = None
         self.parameters = [{'name': 'period', 'type': 'select', 'data': self.generate_months()}]
@@ -283,7 +286,7 @@ class ValitiveReport(ReportLayer):
                 operator = pdata['operator']
 
                 belopp = float(antalSamtal) * price
-                incl_vat = belopp*1.25
+                incl_vat = belopp * 1.25
 
                 worksheet.write(row, 0, customer_no)
                 worksheet.write(row, 1, operator)
@@ -719,3 +722,506 @@ class FaktureringReport(ReportLayer):
 
         return file_name
 
+
+class AceDebiting(ReportLayer):
+    def __init__(self, name):
+        super().__init__(name)
+        self.output_path = None
+        self.promis_data = None
+        self.parameters = [{'name': 'period', 'type': 'select', 'data': self.generate_months()}]
+
+    def setup(self, calculations, config):
+        super().setup(calculations, config)
+        self.output_path = config['OutputPath']
+        self.promis_data = self.private_data['PromisData']
+
+    def process(self, **kwargs):
+        params = kwargs
+
+        # This is test code for pricelists dict
+        # logging.info(str(len(self.price_lists)) + " st prislista")
+        # vp_lists = self.price_lists[0]
+        # tariff_list = p_lists['TariffClass']
+        # for tariff, tariffs in tariff_list.items():
+        #     logging.info("Tariff class (key): " + tariff)
+        #     for price_cat, price in tariffs.items():
+        #         logging.info(
+        #             "Tariff class: " + tariff + " price category (key): " + price_cat + " = " + str(price) + " (value)")
+
+        # logging.info("Tariff class 118118, price type: " + CallPriceType.MANUAL.name)
+        # tariff = tariff_list['118118']
+        # test = CallPriceType.MANUAL.name.lower()
+        # price = tariff_list['118118'][CallPriceType.MANUAL.name.lower()]
+
+        # logging.info("Tariff class 118118, price type: " + test + " value: " + str(price))
+        # value = tariff_list['118118']
+        # logging.info("Tariff class 118118, price type: " + CallPriceType.MANUAL.name + " value: " + str(value))
+
+        # self.calculations[0] is dblayer.AceDebitingSergel
+        try:
+            try:
+                sergel_exp_conf = self.calculations[1]
+                # "Calculations": "Name": "Dynava_SE","Class": "AceDebitingSergel"
+                sergel_export_rows = sergel_exp_conf.generate_sergel_export(**params)
+                logging.info("Antal poster från tabell: [SergelExport] %s st", str(len(sergel_export_rows)))
+                if len(sergel_export_rows) == 1:
+                    row = sergel_export_rows[0]
+                    expRow = SergelExportRow()
+                    expRow.xId = row[0]
+                    expRow.xCreated = row[1]
+                    expRow.xModified = row[2]
+                    expRow.Last_exp_file_seqNr = row[3]
+                    expRow.Last_exp_rec_seqNr = row[4]
+                    expRow.Last_row_id = row[5]
+                elif len(sergel_export_rows) == 0:
+                    expRow = SergelExportRow()
+                    expRow.xId = 101
+                    expRow.xCreated = "'2023-09-01 00:00:00.001'"
+                    expRow.xModified = "'2023-09-01 00:00:00.001'"
+                    expRow.Last_exp_file_seqNr = self.promis_data['SergelExpFirstRec']['fileSeq']  # 1928
+                    expRow.Last_exp_rec_seqNr = self.promis_data['SergelExpFirstRec']['seqNo']  # 1952136
+                    expRow.Last_row_id = self.promis_data['SergelExpFirstRec']['rowID']  # 1946971
+                elif len(sergel_export_rows) > 1:
+                    # This will generate error
+                    raise Exception(
+                        "SQL phrase select get " + str(len(sergel_export_rows)) + " rows! Only 1 row allowed")
+            except Exception as e:
+                raise Exception(e)
+
+            params["sergelExport"] = expRow
+            max_error_recs = 10
+            error_recs = 0
+            file1 = None
+            # data = self.calculations[0].generate_data(**params)
+            ace_deb = self.calculations[0]  # "Calculations": "Name": "CGINTERFACE_EXT","Class": "AceDebitingSergel"
+            data = ace_deb.generate_data(**params)
+            sergel_rows: list[Type[SergelRow]] = []
+            selected_recs = len(data)
+            a_no_is_null = 0
+            added_settle_no = 0
+            for r in data:
+                try:
+                    s_row = SergelRow(r[18])  # s_row.B_no = r[18]
+                    s_row.set_call_tag(r[0])
+                    s_row.set_row_id(r[1])
+                    s_row.set_charged_part(r[2])
+                    s_row.set_call_date(r[3])
+                    s_row.Call_start_time = r[4]
+                    s_row.Create_time = r[5]
+                    s_row.Contact_established_time = r[6]
+                    s_row.Close_time = r[7]
+                    s_row.Call_duration = r[8]
+                    s_row.Call_duration_long = r[9]
+                    s_row.Duration_diff = r[10]
+                    s_row.Entrance_escpoint = r[11]
+                    s_row.Contact_source_type = r[12]
+                    s_row.Release_type = r[13]
+                    s_row.Errand_id = r[14]
+                    s_row.Feedback = r[15]
+                    s_row.Target_domain = r[16]
+                    s_row.A_no = r[17]
+                    # s_row.B_no = r[18] in contructor  for having original B_no
+                    s_row.C_no = r[19]
+                    s_row.Operator_name = r[20]
+                    if s_row.A_no is None:
+                        a_no_is_null += 1
+                        logging.info("A no is null for rowId: " + str(s_row.get_row_id()))
+                    else:
+                        self.CalcPrice(s_row)
+                        sergel_rows.append(s_row)
+                        if s_row.Tariff_class == '070':
+                            added_settle_no += 1
+                            s_newRow = s_row.Clone()
+                            s_newRow.Tariff_class = '073'
+                            s_newRow.Fixed_price = 0
+                            s_newRow.Presystem_price = 0
+                            sergel_rows.append(s_newRow)
+                            logging.info("Added one row. RowId: %s with Ano: %s in tariff class: %s ",
+                                         str(s_newRow.get_row_id()), s_newRow.A_no, s_newRow.Tariff_class)
+
+                except Exception as e:
+                    logging.info("Sergel rec with rowId: " + str(s_row.get_row_id()) + " could not be imported!")
+                    error_recs += 1
+                    if error_recs > max_error_recs:  # default max 10 error recs
+                        raise Exception(
+                            "More than " + str(max_error_recs) + " rows could not be imported! Import aborted", e.args)
+
+            logging.info("Imported %s recs from base table: [cg_hist_contact]", str(len(sergel_rows)))
+            imported_recs = len(sergel_rows) - added_settle_no
+            next_xID = expRow.xId + 1
+            next_rec_nr = expRow.Last_exp_rec_seqNr
+            next_file_seq_nr = expRow.Last_exp_file_seqNr + 1
+            next_file_str = "AceDeb" + str(next_file_seq_nr).zfill(5)  # pad with begin zeros
+            full_file_name = self.output_path + "/" + next_file_str
+            logging.info("Sergel export filename: " + full_file_name)
+            try:
+                if os.path.exists(full_file_name):
+                    # logging.critical("There is already a file with filename " + full_file_name)
+                    raise FileExistsError(
+                        "There is already a file with filename " + full_file_name + "! Abort Sergel file export.")
+
+                file1 = open(full_file_name, "a")  # append mode
+                # netwIdAno = "99999001"
+                # netwIdBno = "99999001"
+                ES = "A1"
+                deb_cred = "D"
+                origin = "A"
+                dest_partb = "B"
+                t_no = ""
+                charged_part = "A"
+                # tariff_class = "35"  # This is just a default value, shall be different values
+                # man_price = 0
+                # fixed_price = 0  # This is just a default value, shall be different values
+                # start_price = 0  # This is just a default value, shall be different values
+                # min_price = 0
+                # max_price = 0
+                # time_price = 0  # This is just a default value, shall be different values
+                # diff_tariff = 0
+                x_breakpoint = 0
+                errorCode = "000"
+                # presystem_price = 0  # This is just a default value, shall be different values
+                # opIdA = netwIdAno  # This is just a default value, shall be different values
+                # opIdB = netwIdBno  # This is just a default value, shall be different values
+                netwIdCno = ""
+                netwIdTno = ""
+                teamIdOperator = "5501"
+                logging.info("Writing %s rows to export file: %s...", str(len(sergel_rows)), full_file_name)
+                error_recs = 0
+                exported_recs = 0
+                for s_row in sergel_rows:
+                    try:
+                        next_rec_nr += 1
+                        last_row_id = s_row.get_row_id()
+                        alpha = len(str(s_row.get_call_tag())) - 8
+                        t1 = str(s_row.get_call_tag())[alpha:]  # 1006081709 -> 06081709
+                        t1 += str(next_rec_nr).zfill(10)
+                        t1 += ES
+                        t1 += deb_cred
+                        t1 += s_row.Operator_name_exp
+                        t1 += origin
+                        t1 += dest_partb
+                        t1 += pad_value(clear_area_code(s_row.A_no), " ", PadConfLetter.FROM_END, 20)  # A-nummer
+                        t1 += pad_value(s_row.B_no, " ", PadConfLetter.FROM_END, 20)  # B-nummer
+                        t1 += pad_value(clear_area_code(s_row.C_no), " ", PadConfLetter.FROM_END, 20)  # C-nummer
+                        t1 += pad_value(t_no, " ", PadConfLetter.FROM_BEGIN, 20)  # t-nummer??
+                        t1 += charged_part  # A
+                        t1 += pad_value(s_row.Tariff_class, "0", PadConfLetter.FROM_BEGIN, 3)
+                        t1 += pad_value(str(s_row.Call_duration), "0", PadConfLetter.FROM_BEGIN, 6)
+                        t1 += s_row.get_call_date()
+                        t1 += pad_value(str(s_row.Call_start_time), "0", PadConfLetter.FROM_BEGIN, 6)
+                        t1 += pad_value(str(s_row.Man_price), "0", PadConfLetter.FROM_BEGIN, 5)
+                        t1 += pad_value(str(s_row.Fixed_price), "0", PadConfLetter.FROM_BEGIN, 5)
+                        t1 += pad_value(str(s_row.Start_price), "0", PadConfLetter.FROM_BEGIN, 5)
+                        t1 += pad_value(str(s_row.Min_price), "0", PadConfLetter.FROM_BEGIN, 5)
+                        t1 += pad_value(str(s_row.Max_price), "0", PadConfLetter.FROM_BEGIN, 5)
+                        t1 += pad_value(str(s_row.Time_price), "0", PadConfLetter.FROM_BEGIN, 5)
+                        t1 += pad_value(str(s_row.Diff_tariff), "0", PadConfLetter.FROM_BEGIN, 3)
+                        t1 += pad_value(str(x_breakpoint), "0", PadConfLetter.FROM_BEGIN, 2)
+                        t1 += errorCode
+                        t1 += pad_value(str(s_row.Presystem_price), "0", PadConfLetter.FROM_BEGIN, 10)
+                        t1 += s_row.OpIdA
+                        t1 += s_row.OpIdB
+                        t1 += pad_value(netwIdCno, " ", PadConfLetter.FROM_BEGIN, 8)
+                        t1 += pad_value(netwIdTno, " ", PadConfLetter.FROM_BEGIN, 8)
+                        t1 += teamIdOperator
+                        # logging.info(str(len(t1)) + " letter in line: " + t1)
+                        try:
+                            exported_recs += 1
+                            file1.write(t1 + "\n")
+                        except Exception as e:
+                            logging.info("Could not export to sergel, rowId: " + str(s_row.get_row_id()))
+                            raise Exception(e)
+                    except Exception as e:
+                        logging.critical("Something went wrong when creating Sergel exp rowId: " + str(
+                            s_row.get_row_id()) + ", to Sergel file: " + full_file_name, exc_info=True)
+                        # logging.critical("Something went wrong when creating Sergel exp rowId: " + str(
+                        #    s_row.get_row_id()) + ", to Sergel file: " + full_file_name)
+                        error_recs += 1
+                        if error_recs > max_error_recs:  # default max 10 error recs
+                            raise Exception(
+                                "More than " + str(max_error_recs) + " rows could not be exported! Export aborted",
+                                e.args)
+
+                expRow = SergelExportRow()
+                expRow.xId = next_xID
+                # expRow.xCreated = ""'2023-09-02 23:59:59.999'""
+                # expRow.xModified = ""'2023-09-02 23:59:59.999'""
+                expRow.Last_exp_file_seqNr = next_file_seq_nr
+                expRow.Last_exp_rec_seqNr = next_rec_nr
+                expRow.Last_row_id = last_row_id
+                expRow.Selected_recs = selected_recs
+                expRow.Imported_recs = imported_recs
+                expRow.Exported_recs = exported_recs
+                expRow.Error_recs = error_recs
+                expRow.A_no_is_null = a_no_is_null
+                expRow.Added_settle_no = added_settle_no
+
+                params["sergelInsert"] = expRow
+                exp_error = sergel_exp_conf.insert_sergel_exp_row(**params)
+                if exp_error == 0:  # All OK
+                    file1.close()
+                    logging.info("Sergel file: " + full_file_name + " written")
+                    logging.info("Selected recs: " + str(expRow.Selected_recs))
+                    logging.info("Imported recs: " + str(expRow.Imported_recs))
+                    logging.info("Exported recs: " + str(expRow.Exported_recs))
+                    logging.info("Error recs " + str(expRow.Error_recs))
+                    logging.info("A number is null: " + str(expRow.A_no_is_null))
+                    logging.info("Added Sergel settle no: " + str(expRow.Added_settle_no))
+                    logging.info("All OK")
+                else:
+                    file1.truncate()
+                    file1.close()
+                    if os.path.exists(full_file_name):
+                        os.remove(full_file_name)
+                    # Alert mess: something got wrong no export file nor export setting registrated
+                    logging.info(
+                        "Something got wrong (Error=" + str(
+                            exp_error) + ") when writing file: " + full_file_name + ",no export file nor Sergel export setting "
+                                                                                    "registrated")
+                    raise Exception("Something got wrong (Error=" + str(
+                        exp_error) + ") when writing file: " + full_file_name + ",no export file nor Sergel export setting registrated")
+            except FileExistsError as fe:
+                raise FileExistsError(fe)
+            except Exception as e:
+                if os.path.exists(full_file_name):
+                    if file1 is not None:
+                        file1.close()
+                    os.remove(full_file_name)
+                logging.critical("Could not create Sergel export file: " + full_file_name)
+                raise Exception("Could not create Sergel export file: " + full_file_name, e.args)
+        except FileExistsError as fe:
+            logging.critical(fe)
+        except Exception as e:
+            logging.critical(e)
+            # logging.critical("Creating Sergel export file: " + full_file_name + " failed", exc_info=True)
+            full_file_name = None
+
+        return full_file_name
+
+    def CalcPrice(self, sergel_row):
+        sergel_row.NetwIdAno = "99999001"
+        sergel_row.NetwIdBno = "99999001"
+        sergel_row.NetwIdAnoTelenor = "99999025";
+        sergel_row.NetwIdBnoTelenor = "99999025";
+        sergel_row.Tariff_class = "035"  # This is just a default value, shall be different values
+        x_man_price = 0
+        x_fixed_price = 0  # This is just a default value, shall be different values
+        x_start_price = 0  # This is just a default value, shall be different values
+        x_min_price = 0
+        x_max_price = 0
+        x_time_price = 0  # This is just a default value, shall be different values
+        x_diff_tariff = 0
+        x_presystem_price = 0  # This is just a default value, shall be different values
+        # sergel_row.Man_price = x_man_price  # [0]
+        # sergel_row.Fixed_price = x_fixed_price  # [1]
+        # sergel_row.Start_price = x_start_price  # [2]
+        # sergel_row.Min_price = x_min_price  # [3]
+        # sergel_row.Max_price = x_max_price  # [4]
+        # sergel_row.Time_price = x_time_price  # [5]
+        # sergel_row.Diff_tariff = x_diff_tariff  # [6]
+        # sergel_row.Presystem_price = x_presystem_price  # [7]
+        x_breakpoint = 0
+        x_errorCode = "000"
+        x_opIdA = sergel_row.NetwIdAno  # This is just a default value, shall be different values
+        x_opIdB = sergel_row.NetwIdBno  # This is just a default value, shall be different values
+        x_netwIdCno = ""
+        x_netwIdTno = ""
+        p_lists = self.price_lists[0]
+        tariff_list = p_lists['TariffClass']
+        try:
+            x_man_price = tariff_list[sergel_row.B_no_tariff_class][CallPriceCalcType.MANUAL.name.lower()]  # [0]
+            x_fixed_price = tariff_list[sergel_row.B_no_tariff_class][CallPriceCalcType.FIXED.name.lower()]  # [1]
+            x_start_price = tariff_list[sergel_row.B_no_tariff_class][CallPriceCalcType.START.name.lower()]  # [2]
+            x_min_price = tariff_list[sergel_row.B_no_tariff_class][CallPriceCalcType.MIN.name.lower()]  # [3]
+            x_max_price = tariff_list[sergel_row.B_no_tariff_class][CallPriceCalcType.MAX.name.lower()]  # [4]
+            x_time_price = tariff_list[sergel_row.B_no_tariff_class][CallPriceCalcType.TIME.name.lower()]  # [5]
+            x_diff_tariff = tariff_list[sergel_row.B_no_tariff_class][CallPriceCalcType.DIFF_TARIFF.name.lower()]  # [6]
+            x_presystem_price = tariff_list[sergel_row.B_no_tariff_class][
+                CallPriceCalcType.PRESYSTEM.name.lower()]  # [7]
+        except KeyError as ke:
+            logging.info(
+                "Key does not exist in the pricelist tariffclass! B_no tariff: " + sergel_row.B_no_tariff_class +
+                " and B_no = " + sergel_row.B_no + " in call rowId: " + str(sergel_row.get_row_id()))
+            raise Exception(ke)
+        except Exception as e:
+            logging.info("Something went wrong when fetching pricelist tariffclass for call rowId: " +
+                         str(sergel_row.get_row_id()), exc_info=True)
+            raise Exception(e)
+
+        match sergel_row.B_no:
+            case '118118' | '118888' | '118999' | '118116':
+                # B_no = 118118
+                sergel_row.Tariff_class = "035"
+                sergel_row.Start_price = x_start_price  # prices118118[2]
+                sergel_row.Time_price = x_time_price  # prices118118[5]
+                if sergel_row.Call_duration < 300:
+                    sergel_row.Presystem_price = sergel_row.Start_price + int(
+                        sergel_row.Time_price * sergel_row.Call_duration / 60)
+                else:
+                    sergel_row.Presystem_price = sergel_row.Start_price + int(sergel_row.Time_price * 5)
+
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case '118001':
+                sergel_row.Tariff_class = "039"
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.Presystem_price = x_presystem_price
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case '118119':
+                sergel_row.Tariff_class = "027"
+                sergel_row.Start_price = x_start_price
+                sergel_row.Time_price = x_time_price
+                if sergel_row.Call_duration < 300:
+                    sergel_row.Presystem_price = sergel_row.Start_price + int(
+                        sergel_row.Time_price * sergel_row.Call_duration / 60)
+                else:
+                    sergel_row.Presystem_price = sergel_row.Start_price + int(sergel_row.Time_price * 5)
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case '118444':
+                sergel_row.Tariff_class = "028"
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.Presystem_price = sergel_row.Fixed_price
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case '118100' | '118101':
+                sergel_row.Tariff_class = "115"
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.Start_price = x_start_price
+                sergel_row.Time_price = x_time_price
+                sergel_row.Presystem_price = sergel_row.Start_price + int(
+                    sergel_row.Time_price * sergel_row.Call_duration / 60)
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case '118900':
+                sergel_row.Tariff_class = "119"
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.Start_price = x_start_price
+                sergel_row.Time_price = x_time_price
+                sergel_row.Presystem_price = sergel_row.Start_price + int(
+                    sergel_row.Time_price * sergel_row.Call_duration / 60)
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case '118222':
+                sergel_row.Tariff_class = "120"
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.Presystem_price = x_presystem_price
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case '118201':
+                sergel_row.Tariff_class = "124"
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.Presystem_price = x_presystem_price
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case '118218':
+                sergel_row.Tariff_class = "125"
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.Presystem_price = x_presystem_price
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case '118800':
+                sergel_row.Tariff_class = "105"
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.Start_price = x_start_price
+                sergel_row.Time_price = x_time_price
+                sergel_row.Presystem_price = sergel_row.Start_price + int(
+                    sergel_row.Time_price * sergel_row.Call_duration / 60)
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case '118801':
+                sergel_row.Tariff_class = "106"
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.Presystem_price = x_presystem_price
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case '118400':
+                sergel_row.Tariff_class = "070"
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case '118666':
+                sergel_row.Tariff_class = "076"
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.Presystem_price = x_presystem_price
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case '118008':
+                sergel_row.Tariff_class = "005"
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.Presystem_price = x_presystem_price
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case '118228':
+                sergel_row.Tariff_class = "033"
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.Presystem_price = x_presystem_price
+                sergel_row.OpIdA = sergel_row.NetwIdAnoTelenor
+                sergel_row.OpIdB = sergel_row.NetwIdBnoTelenor
+
+            case '118011':
+                sergel_row.Tariff_class = "006"
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.Presystem_price = x_presystem_price
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case '118229' | '118117':
+                sergel_row.Tariff_class = "088"
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.Presystem_price = x_presystem_price
+                sergel_row.OpIdA = sergel_row.NetwIdAnoTelenor
+                sergel_row.OpIdB = sergel_row.NetwIdBnoTelenor
+
+            case '90180':
+                sergel_row.Tariff_class = "024"
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.Presystem_price = sergel_row.Fixed_price
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case 'KS Teleinfo':
+                sergel_row.Tariff_class = "110"
+                sergel_row.B_no = '118800'
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.Presystem_price = x_presystem_price
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case 'KS Ahhaaa':
+                sergel_row.Tariff_class = "190"
+                sergel_row.B_no = '118100'
+                sergel_row.Fixed_price = x_fixed_price
+                sergel_row.Presystem_price = x_presystem_price
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case 'KS 118118':
+                sergel_row.Tariff_class = "080"
+                sergel_row.B_no = '118118'
+                sergel_row.Fixed_price = 0
+                sergel_row.Presystem_price = 0
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+
+            case default:
+                sergel_row.Tariff_class = "035"
+                sergel_row.OpIdA = sergel_row.NetwIdAno
+                sergel_row.OpIdB = sergel_row.NetwIdBno
+                logging.info("Found no pricelist tariffclass for B no: %s and B no tariff: %s in call rowId: %s"
+                             , sergel_row.B_no, sergel_row.B_no_tariff_class, str(sergel_row.get_row_id()))
