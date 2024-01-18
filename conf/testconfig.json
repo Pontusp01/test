@@ -17,8 +17,7 @@
             "User": "User",
             "Password": "Password",
             "Database": "Database",
-            "Name": "MockDB",
-            "Environment": "Test"
+            "Name": "MockDB"
         },
         {
             "Module": "dblayer",
@@ -27,8 +26,7 @@
             "User": "User",
             "Password": "Password",
             "Database": "Database",
-            "Name": "AggregateMockDB",
-            "Environment": "Test"
+            "Name": "AggregateMockDB"
         },
         {
             "Module": "core",
@@ -37,8 +35,7 @@
             "User": "sa",
             "Password": "Basill10%",
             "Database": "aggregated_data",
-            "Name": "AggregateDataTest",
-            "Environment": "Test"
+            "Name": "AggregateDataTest"
         },
         {
             "Module": "core",
@@ -47,8 +44,7 @@
             "User": "sa",
             "Password": "Basill10%",
             "Database": "aggregated_data",
-            "Name": "AggregateDataPoolTest",
-            "Environment": "Test"
+            "Name": "AggregateDataPoolTest"
         },
         {
             "Module": "core",
@@ -57,8 +53,7 @@
             "User": "sa",
             "Password": "Basill10%",
             "Database": "ebs_cdr",
-            "Name": "EBS_CDRPoolTest",
-            "Environment": "Test"
+            "Name": "EBS_CDRPoolTest"
         },
         {
             "Module": "core",
@@ -67,8 +62,7 @@
             "User": "sa",
             "Password": "sysop",
             "Database": "CGINTERFACE_EXT",
-            "Name": "CGINTERFACE_EXT",
-            "Environment": "Test"
+            "Name": "CGINTERFACE_EXT"
         },
         {
             "Module": "core",
@@ -77,8 +71,7 @@
             "User": "sa",
             "Password": "sysop",
             "Database": "Dynava_SE",
-            "Name": "Dynava_SE",
-            "Environment": "Test"
+            "Name": "Dynava_SE"
         }
     ],
     "Calculations": [
