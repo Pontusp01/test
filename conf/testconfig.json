@@ -4,6 +4,7 @@
         "Report": "To console",
         "DebugLevel": "DEBUG",
         "Logfile": "",
+        "Rotation": "",
         "OutputPath": "reports",
         "WebhandlerModule":"dynavawh",
         "WebhandlerClass": "DynavaWebHandler",

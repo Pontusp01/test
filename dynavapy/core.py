@@ -4,6 +4,7 @@ import mysql.connector
 import pyodbc
 import pprint
 import logging
+from logging.handlers import TimedRotatingFileHandler
 import json
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
@@ -305,7 +306,23 @@ class Application:
         log_format = '%(asctime)s %(levelname)s: %(message)s'
         if config['Application']['Logfile'] != "":
             f_name = config['Application']['Logfile']
+
             logging.basicConfig(filename=f_name, format=log_format, level=dbg_level, encoding='utf-8')
+            logger = logging.getLogger("main")
+
+            r = config['Application']['Rotation']
+
+            if r != "" and int(r) > 0:
+                rth = TimedRotatingFileHandler(
+                    filename=f_name,
+                    backupCount=int(r),
+                    when='midnight',
+                )
+                rth.setFormatter(log_format)
+                rth.setLevel(dbg_level);
+                rth.namer = lambda name: name.replace(".log", "") + ".log"
+                logger.addHandler(rth);
+                logger.info("Rotation activated.")
         else:
             logging.basicConfig(format=log_format, level=dbg_level, encoding='utf-8')
 
