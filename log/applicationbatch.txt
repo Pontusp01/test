@@ -1,0 +1,55 @@
+2023-09-06 09:40:58,128 INFO: ========================================= System start=========================================
+2023-09-06 09:40:58,128 INFO: Application class: Application
+2023-09-06 09:40:58,129 INFO: Connecting to MockDB...
+2023-09-06 09:40:58,129 INFO: Connected
+2023-09-06 09:40:58,129 INFO: Connecting to AggregateMockDB...
+2023-09-06 09:40:58,129 INFO: Connected
+2023-09-06 09:40:58,129 INFO: Setting upp Calculation class: AggregatedData
+2023-09-06 09:40:58,129 INFO: Setting upp Calculation class: MockCalculation
+2023-09-06 09:40:58,129 INFO: Setting upp Report class: SimpleReportToConsole
+2023-09-06 09:40:58,129 INFO: Setting upp Report class: SimpleReportToConsole
+2023-09-06 09:40:58,142 INFO: Setting upp Report class: TeleiSpecReport
+2023-09-06 09:40:58,142 INFO: Running application...
+2023-09-06 09:40:58,142 INFO: Processing report: TeleiSpec
+2023-09-06 09:40:58,142 INFO: Writing reports/TeleiSpec202308.xlsx...
+2023-09-06 09:40:58,146 INFO: Workbook written
+2023-09-06 09:40:58,146 INFO: Processing report: To table
+2023-09-06 09:40:58,146 INFO: ==========================================================================================
+2023-09-06 09:40:58,146 INFO: Col1                          Col2                          Col3                          
+2023-09-06 09:40:58,146 INFO: ==========================================================================================
+2023-09-06 09:40:58,146 INFO: Value1                        Value2                        Value3                        
+2023-09-06 09:40:58,146 INFO: Value4                        Value5                        Value6                        
+2023-09-06 09:40:58,146 INFO: Value7                        Value8                        Value9                        
+2023-09-06 09:40:58,146 INFO: Value10                       Value11                       Value12                       
+2023-09-06 09:40:58,146 INFO: ==========================================================================================
+2023-09-06 09:40:58,146 INFO: Application shutting down...
+2023-09-06 09:40:58,146 INFO: Finished.
+2023-09-06 09:41:38,296 INFO: ========================================= System start=========================================
+2023-09-06 09:41:38,296 INFO: Application class: Application
+2023-09-06 09:41:38,296 INFO: Connecting to MockDB...
+2023-09-06 09:41:38,296 INFO: Connected
+2023-09-06 09:41:38,296 INFO: Connecting to AggregateMockDB...
+2023-09-06 09:41:38,296 INFO: Connected
+2023-09-06 09:41:38,296 INFO: Setting upp Calculation class: AggregatedData
+2023-09-06 09:41:38,296 INFO: Setting upp Calculation class: MockCalculation
+2023-09-06 09:41:38,296 INFO: Setting upp Report class: SimpleReportToConsole
+2023-09-06 09:41:38,296 INFO: Setting upp Report class: SimpleReportToConsole
+2023-09-06 09:41:38,309 INFO: Setting upp Report class: TeleiSpecReport
+2023-09-06 09:41:38,309 INFO: Running application...
+2023-09-06 09:41:38,309 INFO: Processing report: TeleiSpec
+2023-09-06 09:41:38,309 INFO: Writing reports/TeleiSpec202308.xlsx...
+2023-09-06 09:41:38,309 DEBUG: SQL: SELECT PromisId,round(SUM(BelTot)/100000, 2) as belopp, SUM(QtyTrn) as Antalsamtal, sum(QtySec) as sekunder FROM aggregated_data.aggregated_data WHERE Period = None  AND CompCode in ('TELEI')AND PromisId in (800260,800261,800262,800263,800268,800269,800270) GROUP BY PromisId
+2023-09-06 09:41:38,309 DEBUG: SQL: SELECT PromisId,round(SUM(BelTot)/100000, 2) as belopp, SUM(QtyTrn) as Antalsamtal, sum(QtySec) as sekunder FROM aggregated_data.aggregated_data WHERE Period = None  AND CompCode in ('TELEI')AND PromisId in (800800,800801) GROUP BY PromisId
+2023-09-06 09:41:38,313 INFO: Workbook written
+2023-09-06 09:41:38,313 INFO: Processing report: To table
+2023-09-06 09:41:38,313 DEBUG: SQL: select * from test
+2023-09-06 09:41:38,313 INFO: ==========================================================================================
+2023-09-06 09:41:38,313 INFO: Col1                          Col2                          Col3                          
+2023-09-06 09:41:38,313 INFO: ==========================================================================================
+2023-09-06 09:41:38,313 INFO: Value1                        Value2                        Value3                        
+2023-09-06 09:41:38,313 INFO: Value4                        Value5                        Value6                        
+2023-09-06 09:41:38,313 INFO: Value7                        Value8                        Value9                        
+2023-09-06 09:41:38,313 INFO: Value10                       Value11                       Value12                       
+2023-09-06 09:41:38,313 INFO: ==========================================================================================
+2023-09-06 09:41:38,313 INFO: Application shutting down...
+2023-09-06 09:41:38,313 INFO: Finished.
