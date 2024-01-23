@@ -4,6 +4,7 @@ import mysql.connector
 import pyodbc
 import pprint
 import logging
+from logging.handlers import TimedRotatingFileHandler
 import json
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
@@ -34,7 +35,7 @@ class CallPriceCalcType(Enum):
 
 
 class DBFacade:
-    def __init__(self, host, user, password, database, name):
+    def __init__(self, host, user, password, database, name, extra):
         self.host = host
         self.user = user
         self.password = password
@@ -42,6 +43,7 @@ class DBFacade:
         self.name = name
         self.driver = None
         self.connection = None
+        self.extra = extra
 
     def connect(self):
         pass
@@ -54,8 +56,8 @@ class DBFacade:
 
 
 class MockDBFacade(DBFacade):
-    def __init__(self, host, user, password, database, name):
-        super().__init__(host, user, password, database, name)
+    def __init__(self, host, user, password, database, name, extra):
+        super().__init__(host, user, password, database, name, extra)
 
     def select(self, sql):
         logging.debug("SQL: %s", sql)
@@ -76,8 +78,8 @@ class MockDBFacade(DBFacade):
 
 
 class MySQLFacade(DBFacade):
-    def __init__(self, host, user, password, database, name):
-        super().__init__(host, user, password, database, name)
+    def __init__(self, host, user, password, database, name, extra):
+        super().__init__(host, user, password, database, name, extra)
 
     def connect(self):
         self.connection = mysql.connector.connect(
@@ -104,8 +106,8 @@ class MySQLFacade(DBFacade):
 
 
 class MSSQLFacade(DBFacade):
-    def __init__(self, host, user, password, database, name):
-        super().__init__(host, user, password, database, name)
+    def __init__(self, host, user, password, database, name, extra):
+        super().__init__(host, user, password, database, name, extra)
         self.cursor = None
         self.driver = "{SQL Server}"
 
@@ -121,6 +123,8 @@ class MSSQLFacade(DBFacade):
         connstr += 'DATABASE=' + self.database + ';'  # CGINTERFACE_EXT;'
         connstr += 'UID=' + self.user + ';'  # sa;'
         connstr += 'PWD=' + self.password  # sysop'
+        if self.extra:
+            connstr += ";" + self.extra
         self.connection = pyodbc.connect(connstr)
 
     def select(self, sql):
@@ -164,8 +168,8 @@ class MSSQLFacade(DBFacade):
 
 
 class MySQLPoolFacade(DBFacade):
-    def __init__(self, host, user, password, database, name):
-        super().__init__(host, user, password, database, name)
+    def __init__(self, host, user, password, database, name, extra):
+        super().__init__(host, user, password, database, name, extra)
         self.pool_size = 3
 
     def connect(self):
@@ -305,7 +309,23 @@ class Application:
         log_format = '%(asctime)s %(levelname)s: %(message)s'
         if config['Application']['Logfile'] != "":
             f_name = config['Application']['Logfile']
+
             logging.basicConfig(filename=f_name, format=log_format, level=dbg_level, encoding='utf-8')
+            logger = logging.getLogger("main")
+
+            r = config['Application']['Rotation']
+
+            if r != "" and int(r) > 0:
+                rth = TimedRotatingFileHandler(
+                    filename=f_name,
+                    backupCount=int(r),
+                    when='midnight',
+                )
+                rth.setFormatter(log_format)
+                rth.setLevel(dbg_level);
+                rth.namer = lambda name: name.replace(".log", "") + ".log"
+                logger.addHandler(rth);
+                logger.info("Rotation activated.")
         else:
             logging.basicConfig(format=log_format, level=dbg_level, encoding='utf-8')
 
@@ -316,7 +336,11 @@ class Application:
         for db_conf in db_list:
             module = __import__(db_conf['Module'])
             db_class = getattr(module, db_conf['Class'])
-            db = db_class(db_conf['Host'], db_conf['User'], db_conf['Password'], db_conf['Database'], db_conf['Name'])
+            extr = None
+            if 'Extra' in db_conf:
+                extr = db_conf['Extra']
+            db = db_class(db_conf['Host'], db_conf['User'], db_conf['Password'], db_conf['Database'], db_conf['Name'],
+                          extr)
             logging.info("Connecting to %s, database: %s on: %s...", db.name, db.database, db.host)
             db.connect()
             logging.info("Connected")
