@@ -5,8 +5,8 @@ from datetime import datetime, timedelta
 
 
 class AggregateMockDB(DBFacade):
-    def __init__(self, host, user, password, database, name):
-        super().__init__(host, user, password, database, name)
+    def __init__(self, host, user, password, database, name, extra):
+        super().__init__(host, user, password, database, name, extra)
 
     def select(self, sql):
         logging.debug("SQL: %s", sql)

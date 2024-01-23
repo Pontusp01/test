@@ -59,20 +59,22 @@
         {
             "Module": "core",
             "Class": "MSSQLFacade",
-            "Host": "10.62.11.89\\SQLEXPRESS",
+            "Host": "10.62.11.12",
             "User": "sa",
-            "Password": "sysop",
+            "Password": "SbQTS2021#",
             "Database": "CGINTERFACE_EXT",
-            "Name": "CGINTERFACE_EXT"
+            "Name": "CGINTERFACE_EXT",
+            "Extra": "Encrypt=no"
         },
         {
             "Module": "core",
             "Class": "MSSQLFacade",
-            "Host": "10.62.11.89\\SQLEXPRESS",
+            "Host": "10.62.11.12",
             "User": "sa",
-            "Password": "sysop",
+            "Password": "SbQTS2021#",
             "Database": "Dynava_SE",
-            "Name": "Dynava_SE"
+            "Name": "Dynava_SE",
+            "Extra": "Encrypt=no"
         }
     ],
     "Calculations": [
