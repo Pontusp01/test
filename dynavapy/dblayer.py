@@ -140,6 +140,8 @@ class AceDebitingSergel(CalculationLayer):
         super().__init__(name)
         self.data_base_ace = None
         self.data_base_sergel = None
+        self.test = False
+        self.test_now = None
 
     def setup(self, all_dbs, calc_config):
         db_name = calc_config['DBName']  # "DBName": "CGINTERFACE_EXT"
@@ -149,6 +151,10 @@ class AceDebitingSergel(CalculationLayer):
         self.data_base_ace = db_ace
         db_sergel = all_dbs["Dynava_SE"]
         self.data_base_sergel = db_sergel
+        if "Test" in calc_config:
+            self.test = calc_config['Test']
+            if "TestNow" in calc_config:
+                self.test_now = datetime.strptime(calc_config['TestNow'], '%Y-%m-%d %H:%M:%S')
 
     def generate_data(self, **kwargs):
         start_date = None
@@ -186,10 +192,28 @@ class AceDebitingSergel(CalculationLayer):
         # end_selection_date_time = "'2023-09-02 23:59:59.999'"
 
         # class datetime.timedelta(days=10, seconds=40, microseconds=10, milliseconds=60, minutes=10, hours=4, weeks=8)
-        now = datetime.now()
-        beginDate = now + timedelta(days=-7)  # (days=-136)  # (days=-7) # 14/1 -> 31/8 = 136
-        endDate = now + timedelta(hours=-2)  # (days=-130, hours=-2)  #
-        s1 = beginDate.strftime("%Y-%m-%d %H:%M:%S")
+        if self.test:
+            logging.info("Running in test mode")
+            if self.test_now:
+                now = self.test_now
+                endDate = now + timedelta(hours=-2)
+            else:
+                sql = "select row_id, create_time from cg_hist_contact where row_id >= " + \
+                      str(sergel_exp_row.Last_row_id) + " order by row_id"
+                try:
+                    res = self.data_base_ace.select(sql)
+                    if len(res) == 0:
+                        raise Exception("No records in cg_hist_contact!")
+                    now = res[0][1]
+                    # beginDate = now + timedelta(days=-7)
+                    endDate = now + timedelta(hours=-2)
+                except Exception as ex:
+                    raise ex
+        else:
+            now = datetime.now()
+            # beginDate = now + timedelta(days=-7)  # (days=-136)  # (days=-7) # 14/1 -> 31/8 = 136
+            endDate = now + timedelta(hours=-2)  # (days=-130, hours=-2)  #
+        # s1 = beginDate.strftime("%Y-%m-%d %H:%M:%S")
         # print("Begin date:", s1)
         s1 = endDate.strftime("%Y-%m-%d %H:%M:%S")
         # print("End date:", s1)
@@ -197,12 +221,15 @@ class AceDebitingSergel(CalculationLayer):
         sql = "select count(*) as antal FROM [CGINTERFACE_EXT].[dbo].[cg_hist_contact]"
 
         last_selection_row_id = sergel_exp_row.xId  # 1946971
-        begin_selection_date_time = beginDate.strftime("%Y-%m-%d %H:%M:%S")  # "'2023-09-01 00:00:00.001'"
+        # begin_selection_date_time = beginDate.strftime("%Y-%m-%d %H:%M:%S")  # "'2023-09-01 00:00:00.001'"
         end_selection_date_time = endDate.strftime("%Y-%m-%d %H:%M:%S")  # "'2023-09-02 23:59:59.999'"
         # begin_selection_date_time = "2023-09-01 00:00:00.001"
         # end_selection_date_time = "2023-09-02 23:59:59.999"
-        logging.info("Last RowId: "+str(last_selection_row_id)+", create time > " +
-                     begin_selection_date_time+", create time < "+end_selection_date_time)
+
+        # logging.info("Last RowId: "+str(last_selection_row_id)+", create time > " +
+        #             begin_selection_date_time+", create time < "+end_selection_date_time)
+        logging.info("Last RowId: "+str(last_selection_row_id)+", create time < "+end_selection_date_time)
+
         sql = "select contact.contact_id as call_tag,"
         sql += "contact.row_id as row_id,"
         sql += "'A' as charged_part,"
@@ -246,7 +273,7 @@ class AceDebitingSergel(CalculationLayer):
         sql += "where "
         sql += "contact.row_id > " + str(last_selection_row_id) + " and "
         # sql += "contact.row_id in (1946972,1946973,1946975,1946977) and "
-        sql += "contact.create_time > '" + begin_selection_date_time + "' and "
+        # sql += "contact.create_time > '" + begin_selection_date_time + "' and "
         sql += "contact.create_time < '" + end_selection_date_time + "' and "
         sql += "contact.close_time is not null and "
         sql += "("
@@ -293,7 +320,7 @@ class AceDebitingSergel(CalculationLayer):
         except Exception as e:
             # logging.critical("Select Sergel export records failed! SQL: " + sql, exc_info=True)
             # sql_list_result = None
-            #raise Exception("Select Sergel export records failed! SQL: " + sql, e.args)
+            # raise Exception("Select Sergel export records failed! SQL: " + sql, e.args)
             raise Exception(e)
 
         return sql_list_result
