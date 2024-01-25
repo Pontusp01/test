@@ -789,7 +789,7 @@ class AceDebiting(ReportLayer):
                 raise Exception(e)
 
             params["sergelExport"] = expRow
-            max_error_recs = 10
+            max_error_recs = self.promis_data['MaxErrors']
             error_recs = 0
             file1 = None
             # data = self.calculations[0].generate_data(**params)

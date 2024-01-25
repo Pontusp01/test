@@ -100,7 +100,8 @@
              "Module": "dblayer",
              "Class": "AceDebitingSergel",
              "Name": "CGINTERFACE_EXT",
-             "DBName": "CGINTERFACE_EXT"
+             "DBName": "CGINTERFACE_EXT",
+             "Test": true
          },
          {
              "Module": "dblayer",
