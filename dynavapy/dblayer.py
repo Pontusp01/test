@@ -206,7 +206,7 @@ class AceDebitingSergel(CalculationLayer):
                         raise Exception("No records in cg_hist_contact!")
                     now = res[0][1]
                     # beginDate = now + timedelta(days=-7)
-                    endDate = now + timedelta(hours=-2)
+                    endDate = now + timedelta(hours=4) + timedelta(hours=-2)
                 except Exception as ex:
                     raise ex
         else:
@@ -220,7 +220,7 @@ class AceDebitingSergel(CalculationLayer):
 
         sql = "select count(*) as antal FROM [CGINTERFACE_EXT].[dbo].[cg_hist_contact]"
 
-        last_selection_row_id = sergel_exp_row.xId  # 1946971
+        last_selection_row_id = sergel_exp_row.Last_row_id  # 1946971
         # begin_selection_date_time = beginDate.strftime("%Y-%m-%d %H:%M:%S")  # "'2023-09-01 00:00:00.001'"
         end_selection_date_time = endDate.strftime("%Y-%m-%d %H:%M:%S")  # "'2023-09-02 23:59:59.999'"
         # begin_selection_date_time = "2023-09-01 00:00:00.001"
