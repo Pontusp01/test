@@ -23,42 +23,42 @@
       "118118": {
               "manual": 0,
               "fixed": 0,
-              "start": 3040,
+              "start": 3192,
               "min": 0,
               "max": 0,
-              "time": 3040,
+              "time": 3192,
               "diff_tariff": 0,
               "presystem": 0
        },
        "118001": {
               "manual": 0,
-              "fixed": 4240,
+              "fixed": 4792,
               "start": 0,
               "min": 0,
               "max": 0,
               "time": 0,
               "diff_tariff": 0,
-              "presystem": 4240
+              "presystem": 4792
        },
        "118119": {
               "manual": 0,
               "fixed": 0,
-              "start": 3040,
+              "start": 3192,
               "min": 0,
               "max": 0,
-              "time": 3040,
+              "time": 3192,
               "diff_tariff": 0,
               "presystem": 0
        },
       "118444": {
               "manual": 0,
-              "fixed": 4240,
+              "fixed": 4792,
               "start": 0,
               "min": 0,
               "max": 0,
               "time": 0,
               "diff_tariff": 0,
-              "presystem": 4240
+              "presystem": 4792
        },
       "118100": {
               "manual": 0,
@@ -142,13 +142,13 @@
        },
       "118666": {
               "manual": 0,
-              "fixed": 4240,
+              "fixed": 4792,
               "start": 0,
               "min": 0,
               "max": 0,
               "time": 0,
               "diff_tariff": 0,
-              "presystem": 4240
+              "presystem": 4792
        },
       "118008": {
               "manual": 0,
