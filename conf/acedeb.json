@@ -32,13 +32,13 @@
        },
        "118001": {
               "manual": 0,
-              "fixed": 0,
-              "start": 3192,
+              "fixed": 4792,
+              "start": 0,
               "min": 0,
               "max": 0,
-              "time": 3192,
+              "time": 0,
               "diff_tariff": 0,
-              "presystem": 0
+              "presystem": 4792
        },
        "118119": {
               "manual": 0,
@@ -52,13 +52,13 @@
        },
       "118444": {
               "manual": 0,
-              "fixed": 0,
-              "start": 3192,
+              "fixed": 4792,
+              "start": 0,
               "min": 0,
               "max": 0,
               "time": 3192,
               "diff_tariff": 0,
-              "presystem": 0
+              "presystem": 4792
        },
       "118100": {
               "manual": 0,
