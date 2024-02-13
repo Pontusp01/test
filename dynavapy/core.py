@@ -291,7 +291,6 @@ class ReportLayer:
 
 
 class Application:
-
     def __init__(self):
         self.dbs = {}
         self.calculations = {}
