@@ -87,6 +87,11 @@ class MySQLFacade(DBFacade):
             user=self.user,
             password=self.password,
             database=self.database
+            # user='mark',
+            # password='L@73x6_4M@rk',
+            # database='test',
+            # host='localhost',
+            # port=3306
         )
 
     def select(self, sql):

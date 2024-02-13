@@ -3,6 +3,7 @@ from typing import List, Type
 
 import xlsxwriter
 from datetime import datetime
+from datetime import timedelta
 from dateutil.relativedelta import relativedelta
 from core import ReportLayer, SergelExportRow, SergelRow, pad_value, PadConfLetter, CallPriceCalcType, clear_area_code
 from core import ConfigurationError
@@ -723,7 +724,7 @@ class FaktureringReport(ReportLayer):
         return file_name
 
 
-class AceDebiting(ReportLayer):
+class AceDebitingReport(ReportLayer):
     def __init__(self, name):
         super().__init__(name)
         self.output_path = None
@@ -1225,3 +1226,221 @@ class AceDebiting(ReportLayer):
                 sergel_row.OpIdB = sergel_row.NetwIdBno
                 logging.info("Found no pricelist tariffclass for B no: %s and B no tariff: %s in call rowId: %s"
                              , sergel_row.B_no, sergel_row.B_no_tariff_class, str(sergel_row.get_row_id()))
+
+
+class CalloutsReport(ReportLayer):
+
+    def __init__(self, name):
+        super().__init__(name)
+        self.output_path = None
+        self.promis_data = None
+        self.parameters = [{'name': 'period', 'type': 'select', 'data': self.generate_months()}]
+
+    def setup(self, calculations, config):
+        super().setup(calculations, config)
+        self.output_path = config['OutputPath']
+        self.promis_data = self.private_data['PromisData']
+
+    def process(self, **kwargs):
+        params = kwargs
+
+        if not params.get('period'):
+            # Get the first of the month by getting today's date then replace day with '1'
+            first_of_this_month = datetime.today().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+            # Back one day to get the last day of the month before
+            end_of_last_month = first_of_this_month - timedelta(days=1)
+            first_of_last_month = end_of_last_month.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+            start_date = first_of_last_month.strftime("%Y-%m-%d %H:%M:%S")  # ('%Y%m%d')
+            end_date = first_of_this_month.strftime("%Y-%m-%d %H:%M:%S")  # ('%Y%m%d')
+            period = first_of_last_month.strftime('%Y%m')
+            params['period'] = period
+        else:
+            period = params['period']
+            year = int(period[0:4])
+            month = int(period[4:])
+            next_year = year
+            if month == 12:
+                next_month = 1
+                next_year += 1
+            else:
+                next_month = month + 1
+            day = 1
+            first_of_this_month = datetime(year, month, day=1, hour=0, minute=0, second=0, microsecond=0)
+            first_of_next_month = datetime(next_year, next_month, day=1, hour=0, minute=0, second=0, microsecond=0)
+            last_of_this_month = first_of_next_month - timedelta(days=1)
+            start_date = first_of_this_month.strftime("%Y-%m-%d %H:%M:%S")  # ('%Y%m%d')
+            end_date = first_of_next_month.strftime("%Y-%m-%d %H:%M:%S")  # ('%Y%m%d')
+
+        params['start_date'] = start_date  # "2023-09-01 00:00:00"
+        params['end_date'] = end_date  # "2023-10-01 00:00:00"
+
+        headers = ["Kund", "Antal", "HTsekunder", "AHTsekunder"]
+        headers_fr_inri = ["Mobila", "Fast"]
+        headers_man_sms = ["Tjänst", "Antal", "AHT"]
+        headers_survey = ["Enkät", "Kund", "Antal"]
+        headers_companies = ["ÄrendeID", "Inkommen tid", "Besvarad Tid", "Avslutad Tid", "Kategori", "Utökat info"]
+        # report_companies = ["iBoxen", "24 rental", "Brenderup", "Use4Free"]
+        report_companies = self.promis_data['Company']
+
+        full_file_name = self.output_path + "/Callouts" + period + ".xlsx"
+
+        logging.info("Writing %s...", full_file_name)
+
+        workbook = xlsxwriter.Workbook(full_file_name)
+        # Callouts per customer
+        worksheet = workbook.add_worksheet("Callouts")
+        ExcelRow = 0
+        # write 1:st header row
+        worksheet.write(ExcelRow, 0, period)
+        worksheet.write(ExcelRow, 1, "Antal utgående samtal per cc kund")
+
+        ExcelRow += 1
+        cell = 0
+        # write 2:nd header row
+        for col in headers:
+            worksheet.write(ExcelRow, cell, col)  # Add header row
+            cell += 1
+
+        # data = self.calculations[0].generate_data(**params)
+        ace_deb = self.calculations[0]  # "Calculations": "Name": "CGINTERFACE_EXT","Class": "AceDebitingSergel"
+        data = ace_deb.generate_data(**params)
+        logging.info("Callouts " + str(len(data)) + " rader!")
+        # num_format = workbook.add_format({'num_format': '#,##0.00'})
+        # int_format = workbook.add_format({'int_format': '#,##0'})
+        num_format = workbook.add_format({'num_format': '# ##0'})
+        row = 2
+        for r in data:
+            customer = r[0]  # 'Customer'
+            cnt_calls = r[1]  # 'CntCalls'
+            ht_sec = r[2]  # 'HTSec'
+            aht_sec = r[3]  # 'AHTSec'
+
+            worksheet.write(row, 0, customer)
+            worksheet.write(row, 1, cnt_calls, num_format)
+            worksheet.write(row, 2, ht_sec, num_format)
+            worksheet.write(row, 3, aht_sec)
+            row += 1
+
+        # 118400 number of mobile and fixed line calls
+        worksheet = workbook.add_worksheet("Frinri mobilfast")
+        ExcelRow = 0
+        # Add 1:st header row
+        worksheet.write(ExcelRow, 0, period)
+        worksheet.write(ExcelRow, 1, "Antal mobila resp fasta samtal till 118400")
+
+        ExcelRow += 1
+        cell = 0
+        # Add 2:nd header row
+        for col in headers_fr_inri:
+            worksheet.write(ExcelRow, cell, col)
+            cell += 1
+
+        data = ace_deb.generate_mobile_fixed_calls_export(**params)
+        logging.info("Mobil och fasta samtal " + str(len(data)) + " rader!")
+        row = 2
+        for r in data:
+            mobilT = r[0]  # 'MobilT'
+            fastT = r[1]  # 'FastT'
+
+            worksheet.write(row, 0, mobilT, num_format)
+            worksheet.write(row, 1, fastT, num_format)
+            row += 1
+
+        # Manual SMS
+        worksheet = workbook.add_worksheet("Man.SMS")
+        ExcelRow = 0
+        # Add 1:st header row
+        worksheet.write(ExcelRow, 0, period)
+        worksheet.write(ExcelRow, 1, "Antal manuella SMS per tjänst")
+
+        ExcelRow += 1
+        cell = 0
+        # Add 2:nd header row
+        for col in headers_man_sms:
+            worksheet.write(ExcelRow, cell, col)
+            cell += 1
+
+        data = ace_deb.generate_manual_sms_export(**params)
+        logging.info("Manual SMS " + str(len(data)) + " rader!")
+        row = 2
+        for r in data:
+            service = r[0]  # 'Service'
+            cnt_calls = r[1]  # 'CntCalls'
+            aht = r[2]  # 'AHT'
+
+            worksheet.write(row, 0, service)
+            worksheet.write(row, 1, cnt_calls, num_format)
+            worksheet.write(row, 2, aht, num_format)
+            row += 1
+
+        # Surveys
+        worksheet = workbook.add_worksheet("Enkät")
+        ExcelRow = 0
+        # Add 1:st header row
+        worksheet.write(ExcelRow, 0, period)
+        worksheet.write(ExcelRow, 1, "Antal enkät SMS per kund")
+
+        ExcelRow += 1
+        cell = 0
+        # Add 2:nd header row
+        for col in headers_survey:
+            worksheet.write(ExcelRow, cell, col)
+            cell += 1
+
+        data = ace_deb.generate_servey_export(**params)
+        logging.info("Enkät " + str(len(data)) + " rader!")
+        row = 2
+        for r in data:
+            service = r[0]  # 'Service'
+            escpoint = r[1]  # 'Escpoint'
+            cnt_calls = r[2]  # 'CntCalls'
+
+            worksheet.write(row, 0, service)
+            worksheet.write(row, 1, escpoint)
+            worksheet.write(row, 2, cnt_calls, num_format)
+            row += 1
+
+        # loop on array of companies
+        for curr_comp in report_companies:
+            # Add 1:st header row
+            worksheet = workbook.add_worksheet(curr_comp)  # workbook.add_worksheet("iBoxen")
+            ExcelRow = 0
+            worksheet.write(ExcelRow, 0, period)
+            worksheet.write(ExcelRow, 1, "Samtal:")
+            worksheet.write(ExcelRow, 2, curr_comp)  # "iBoxen")
+
+            ExcelRow += 1
+            cell = 0
+            # Add 2:nd header row
+            for col in headers_companies:
+                worksheet.write(ExcelRow, cell, col)
+                cell += 1
+            params['company'] = curr_comp
+            data = ace_deb.generate_company_export(**params)
+            worksheet.write(0, 3, str(len(data)), num_format)  # count calls after sql answer
+            logging.info(curr_comp + ": " + str(len(data)) + " samtal!")
+            row = 2
+            for r in data:
+                service = r[0]  # 'ServiceId'
+                # comp = r[1] # Company
+                in_time = r[2]  # 'IncomingTime'
+                answ_time = r[3]  # 'AnsweredTime'
+                finn_time = r[4]  # 'FinnishedTime'
+                cat = r[5]  # 'Category'
+                comm = r[6]  # 'Comment'
+
+                worksheet.write(row, 0, service)
+                worksheet.write(row, 1, in_time)
+                worksheet.write(row, 2, answ_time)
+                worksheet.write(row, 3, finn_time)
+                worksheet.write(row, 4, cat)
+                worksheet.write(row, 5, comm)
+                row += 1
+
+        # worksheet.write(row, 0, " ")
+
+        workbook.close()
+        logging.info("All OK")
+        logging.info("Workbook written")
+
+        return full_file_name
