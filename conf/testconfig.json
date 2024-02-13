@@ -3,12 +3,20 @@
         "Class": "Application",
         "Report": "To console",
         "DebugLevel": "DEBUG",
-        "Logfile": "",
+        "Logfile": "log/logfile.txt",
         "Rotation": "",
         "OutputPath": "reports",
         "WebhandlerModule":"dynavawh",
         "WebhandlerClass": "DynavaWebHandler",
-        "WebRoot": "web"
+        "WebRoot": "web",
+        "DailyMail": {
+            "server": "smtp.gmail.com",
+            "port": 465,
+            "username": "",
+            "password": "",
+            "subject": "Daily Report",
+            "recipients": ""
+        }
     },
     "Databases" : [
         {

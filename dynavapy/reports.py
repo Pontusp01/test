@@ -960,14 +960,14 @@ class AceDebiting(ReportLayer):
                 exp_error = sergel_exp_conf.insert_sergel_exp_row(**params)
                 if exp_error == 0:  # All OK
                     file1.close()
-                    logging.info("Sergel file: " + full_file_name + " written")
-                    logging.info("Selected recs: " + str(expRow.Selected_recs))
-                    logging.info("Imported recs: " + str(expRow.Imported_recs))
-                    logging.info("Exported recs: " + str(expRow.Exported_recs))
-                    logging.info("Error recs " + str(expRow.Error_recs))
-                    logging.info("A number is null: " + str(expRow.A_no_is_null))
-                    logging.info("Added Sergel settle no: " + str(expRow.Added_settle_no))
-                    logging.info("All OK")
+                    logging.info("[Report] Sergel file: " + full_file_name + " written")
+                    logging.info("[Report] Selected recs: " + str(expRow.Selected_recs))
+                    logging.info("[Report] Imported recs: " + str(expRow.Imported_recs))
+                    logging.info("[Report] Exported recs: " + str(expRow.Exported_recs))
+                    logging.info("[Report] Error recs " + str(expRow.Error_recs))
+                    logging.info("[Report] A number is null: " + str(expRow.A_no_is_null))
+                    logging.info("[Report] Added Sergel settle no: " + str(expRow.Added_settle_no))
+                    logging.info("[Report] All OK")
                 else:
                     file1.truncate()
                     file1.close()
@@ -975,7 +975,7 @@ class AceDebiting(ReportLayer):
                         os.remove(full_file_name)
                     # Alert mess: something got wrong no export file nor export setting registrated
                     logging.info(
-                        "Something got wrong (Error=" + str(
+                        "[Report] Something got wrong (Error=" + str(
                             exp_error) + ") when writing file: " + full_file_name + ",no export file nor Sergel export setting "
                                                                                     "registrated")
                     raise Exception("Something got wrong (Error=" + str(
@@ -987,7 +987,7 @@ class AceDebiting(ReportLayer):
                     if file1 is not None:
                         file1.close()
                     os.remove(full_file_name)
-                logging.critical("Could not create Sergel export file: " + full_file_name)
+                logging.critical("[Report] Could not create Sergel export file: " + full_file_name)
                 raise Exception("Could not create Sergel export file: " + full_file_name, e.args)
         except FileExistsError as fe:
             logging.critical(fe)
