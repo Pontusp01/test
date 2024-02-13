@@ -16,8 +16,6 @@ from urllib.parse import urlparse
 from urllib.parse import parse_qs
 
 from enum import Enum
-import time
-import sched
 
 
 class PadConfLetter(Enum):
