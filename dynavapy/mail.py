@@ -64,7 +64,6 @@ if __name__ == '__main__':
         log_file = json['Application']['Logfile']
 
         t = parse_log_file(log_file)
-
         print("Body: \r")
         print(t)
 
