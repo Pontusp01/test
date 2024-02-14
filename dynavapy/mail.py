@@ -11,14 +11,14 @@ def send_mail(config, body):
     server = config['server']
     subject = config['subject']
     sender = config['username']
-    recipients = config['recipients']
+    recipients = config['recipients'].split(",")
     password = config['password']
     port = config['port']
 
     msg = MIMEText(body)
     msg['Subject'] = subject
     msg['From'] = sender
-    msg['To'] = recipients
+    msg['To'] = ", ".join(recipients)
     with smtplib.SMTP_SSL(server, port) as smtp_server:
         smtp_server.login(sender, password)
         smtp_server.sendmail(sender, recipients, msg.as_string())
