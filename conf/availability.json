@@ -1,0 +1,25 @@
+{
+  "Name": "Availability",
+  "PrivateData": {
+    "PromisData": {
+       "Template":[
+       ]
+    }
+  },
+      "PriceLists" : [
+        {
+          "TariffClass": {
+              "118118": {
+                "manual": 0,
+                "fixed": 0,
+                "start": 3192,
+                "min": 0,
+                "max": 0,
+                "time": 3192,
+                "diff_tariff": 0,
+                "presystem": 0
+              }
+          }
+        }
+    ]
+}

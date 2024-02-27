@@ -86,6 +86,12 @@
         }
     ],
     "Calculations": [
+        {
+             "Module": "core",
+             "Class": "MockCalculation",
+             "Name": "MockCalc",
+             "DBName": "MockDB"
+         },
          {
              "Module": "dblayer",
              "Class": "AggregatedData",
@@ -99,12 +105,6 @@
              "DBName": "EBS_CDRPoolTest"
          },
          {
-             "Module": "core",
-             "Class": "MockCalculation",
-             "Name": "MockCalc",
-             "DBName": "MockDB"
-         },
-         {
              "Module": "dblayer",
              "Class": "AceDebitingSergel",
              "Name": "CGINTERFACE_EXT",
@@ -114,6 +114,25 @@
          {
              "Module": "dblayer",
              "Class": "AceDebitingSergel",
+             "Name": "Dynava_SE",
+             "DBName": "Dynava_SE"
+         },
+         {
+             "Module": "dblayer",
+             "Class": "CalloutsCalculation",
+             "Name": "CGINTERFACE_EXT",
+             "DBName": "CGINTERFACE_EXT"
+         },
+         {
+             "Module": "dblayer",
+             "Class": "Availability",
+             "Name": "CGINTERFACE_EXT",
+             "DBName": "CGINTERFACE_EXT",
+             "Test": true
+         },
+         {
+             "Module": "dblayer",
+             "Class": "Availability",
              "Name": "Dynava_SE",
              "DBName": "Dynava_SE"
          }
@@ -175,11 +194,27 @@
          },
          {
              "Module": "reports",
-             "Class": "AceDebiting",
+             "Class": "AceDebitingReport",
              "Name": "AceDeb",
              "CalculationNames": "CGINTERFACE_EXT,Dynava_SE",
              "OutputPath": "reports",
              "ConfigFile": "conf/acedeb.json"
+         },
+         {
+             "Module": "reports",
+             "Class": "CalloutsReport",
+             "Name": "Callouts",
+             "CalculationNames": "CGINTERFACE_EXT",
+             "OutputPath": "reports",
+             "ConfigFile": "conf/callouts.json"
+         },
+         {
+             "Module": "reports",
+             "Class": "AvailabilityReport",
+             "Name": "Availability",
+             "CalculationNames": "CGINTERFACE_EXT,Dynava_SE",
+             "OutputPath": "reports",
+             "ConfigFile": "conf/availability.json"
          }
      ]
 }
