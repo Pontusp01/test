@@ -1,0 +1,182 @@
+{
+    "Application": {
+        "Class": "Application",
+        "Report": "To console",
+        "DebugLevel": "DEBUG",
+        "Logfile": "",
+        "Rotation": "",
+        "OutputPath": "reports",
+        "WebhandlerModule":"dynavawh",
+        "WebhandlerClass": "DynavaWebHandler",
+        "WebRoot": "web"
+    },
+    "Databases" : [
+        {
+            "Module": "core",
+            "Class": "MockDBFacade",
+            "Host": "Host",
+            "User": "User",
+            "Password": "Password",
+            "Database": "Database",
+            "Name": "MockDB"
+        },
+        {
+            "Module": "dblayer",
+            "Class": "AggregateMockDB",
+            "Host": "Host",
+            "User": "User",
+            "Password": "Password",
+            "Database": "Database",
+            "Name": "AggregateMockDB"
+        },
+        {
+            "Module": "core",
+            "Class": "MySQLPoolFacade",
+            "Host": "10.80.13.4",
+            "User": "mark",
+            "Password": "L@73x6_4M@rk",
+            "Database": "aggregated_data",
+            "Name": "AggregateDataPoolTest"
+        },
+        {
+            "Module": "core",
+            "Class": "MySQLPoolFacade",
+            "Host": "10.80.13.4",
+            "User": "mark",
+            "Password": "L@73x6_4M@rk",
+            "Database": "ebs_cdr",
+            "Name": "EBS_CDRPoolTest"
+        },
+        {
+            "Module": "core",
+            "Class": "MSSQLFacade",
+            "Host": "db2.callguide.telia.com,1733",
+            "User": "dynavaHdiUser",
+            "Password": "$P27bskl23ow#QA8",
+            "Database": "CGINTERFACE_EXT",
+            "Name": "CGINTERFACE_EXT",
+            "Extra": "Encrypt=no"
+        },
+        {
+            "Module": "core",
+            "Class": "MSSQLFacade",
+            "Host": "HKIDB1202.eniro.fi",
+            "User": "dynava_se",
+            "Password": "IT_infra2022*",
+            "Database": "Dynava_SE",
+            "Name": "Dynava_SE",
+            "Extra": "Encrypt=no"
+        }
+    ],
+    "Calculations": [
+        {
+             "Module": "core",
+             "Class": "MockCalculation",
+             "Name": "MockCalc",
+             "DBName": "MockDB"
+         },
+         {
+             "Module": "dblayer",
+             "Class": "AggregatedData",
+             "Name": "Aggregated",
+             "DBName": "AggregateDataPoolTest"
+         },
+         {
+             "Module": "dblayer",
+             "Class": "EBS_CDR",
+             "Name": "ebs_cdr",
+             "DBName": "EBS_CDRPoolTest"
+         },
+         {
+             "Module": "dblayer",
+             "Class": "AceDebitingSergel",
+             "Name": "CGINTERFACE_EXT",
+             "DBName": "CGINTERFACE_EXT",
+             "Test": true
+         },
+         {
+             "Module": "dblayer",
+             "Class": "AceDebitingSergel",
+             "Name": "Dynava_SE",
+             "DBName": "Dynava_SE"
+         },
+         {
+             "Module": "dblayer",
+             "Class": "CalloutsCalculation",
+             "Name": "CGINTERFACE_EXT",
+             "DBName": "CGINTERFACE_EXT"
+         }
+     ],
+     "Reports": [
+         {
+             "Module": "core",
+             "Class": "SimpleReportToConsole",
+             "Name": "To table",
+             "CalculationNames": "MockCalc",
+             "Table": true,
+             "Width":30
+         },
+         {
+             "Module": "core",
+             "Class": "SimpleReportToConsole",
+             "Name": "To console",
+             "CalculationNames": "MockCalc",
+             "Table": false
+         },
+         {
+             "Module": "reports",
+             "Class": "TeleiSpecReport",
+             "Name": "TeleiSpec",
+             "CalculationNames": "Aggregated",
+             "OutputPath": "reports",
+             "ConfigFile": "conf/teleispec.json"
+         },
+         {
+             "Module": "reports",
+             "Class": "ValitiveReport",
+             "Name": "Valitive",
+             "CalculationNames": "Aggregated",
+             "OutputPath": "reports",
+             "ConfigFile": "conf/valitive.json"
+         },
+         {
+             "Module": "reports",
+             "Class": "TnorDivReport",
+             "Name": "TnorDiv",
+             "CalculationNames": "Aggregated,ebs_cdr",
+             "OutputPath": "reports",
+             "ConfigFile": "conf/tnordiv.json"
+         },
+         {
+             "Module": "reports",
+             "Class": "SmsVolReport",
+             "Name": "SMSVol",
+             "CalculationNames": "ebs_cdr",
+             "OutputPath": "reports"
+         },
+         {
+             "Module": "reports",
+             "Class": "FaktureringReport",
+             "Name": "Fakturering",
+             "CalculationNames": "Aggregated",
+             "OutputPath": "reports",
+             "ConfigFile": "conf/fakturering.json"
+         },
+         {
+             "Module": "reports",
+             "Class": "AceDebitingReport",
+             "Name": "AceDeb",
+             "CalculationNames": "CGINTERFACE_EXT,Dynava_SE",
+             "OutputPath": "reports",
+             "ConfigFile": "conf/acedeb.json"
+         },
+         {
+             "Module": "reports",
+             "Class": "CalloutsReport",
+             "Name": "Callouts",
+             "CalculationNames": "CGINTERFACE_EXT",
+             "OutputPath": "reports",
+             "ConfigFile": "conf/callouts.json"
+         }
+     ]
+}

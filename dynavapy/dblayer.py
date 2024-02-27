@@ -228,7 +228,7 @@ class AceDebitingSergel(CalculationLayer):
 
         # logging.info("Last RowId: "+str(last_selection_row_id)+", create time > " +
         #             begin_selection_date_time+", create time < "+end_selection_date_time)
-        logging.info("Last RowId: "+str(last_selection_row_id)+", create time < "+end_selection_date_time)
+        logging.info("Last RowId: " + str(last_selection_row_id) + ", create time < " + end_selection_date_time)
 
         sql = "select contact.contact_id as call_tag,"
         sql += "contact.row_id as row_id,"
@@ -422,7 +422,7 @@ class AceDebitingSergel(CalculationLayer):
         sql += str(sergel_insert_row.Exported_recs) + ","
         sql += str(sergel_insert_row.Error_recs) + ","
         sql += str(sergel_insert_row.A_no_is_null) + ","
-        sql += str(sergel_insert_row.Added_settle_no)+")"
+        sql += str(sergel_insert_row.Added_settle_no) + ")"
         try:
             db_conn_name = self.name  # "Name": "CGINTERFACE_EXT" # just for test
             mssql_facadeII = self.data_base_sergel  # "Name": "Dynava_SE"
@@ -434,3 +434,258 @@ class AceDebitingSergel(CalculationLayer):
             result = -1
 
         return result
+
+
+class CalloutsCalculation(CalculationLayer):
+
+    def __init__(self, name):
+        super().__init__(name)
+        self.data_base_ace = None
+
+    def setup(self, all_dbs, calc_config):
+        db_name = calc_config['DBName']  # "DBName": "CGINTERFACE_EXT"
+        db_ace = all_dbs[db_name]  # Database {name CGINTERFACE_EXT}
+        # self.dbs[calc_config['DBName']] = all_dbs[calc_config['DBName']]
+        self.dbs[db_name] = db_ace
+        self.data_base_ace = db_ace
+
+    def generate_data(self, **kwargs):
+        start_date = None
+        end_date = None
+
+        for key, value in kwargs.items():
+            if key == 'start_date':
+                start_date = value
+            elif key == 'end_date':
+                end_date = value
+
+        sql = ""
+        # s1 = beginDate.strftime("%Y-%m-%d %H:%M:%S")
+        # print("Begin date:", s1)
+        # s1 = endDate.strftime("%Y-%m-%d %H:%M:%S")
+        # print("End date:", s1)
+
+        begin_selection_date_time = start_date  # '2024-01-01 00:00:00.000'  # beginDate.strftime("%Y-%m-%d %H:%M:%S")
+        end_selection_date_time = end_date  # '2024-02-01 00:00:00.000'  # endDate.strftime("%Y-%m-%d %H:%M:%S")
+        # begin_selection_date_time = "2023-09-01 00:00:00.001"
+        # end_selection_date_time = "2023-09-02 23:59:59.999"
+
+        # logging.info("Last RowId: "+str(last_selection_row_id)+", create time > " +
+        #             begin_selection_date_time+", create time < "+end_selection_date_time)
+        # logging.info("Last RowId: " + str(last_selection_row_id) + ", create time < " + end_selection_date_time)
+
+        sql = "select case when udata.udata_value is not null then udata.udata_value else 'Kund saknas' end as Customer,"
+        sql += "count(*) as CntCalls,"
+        sql += "sum(DATEDIFF(ss,contact.contact_established_time,contact.close_time)) as HTSec,"
+        sql += "sum(DATEDIFF(ss,contact.contact_established_time,contact.close_time))/count(*) as AHTsec "
+        sql += "from "
+        sql += "[CGINTERFACE_EXT].[dbo].[cg_hist_contact] as contact "
+        sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_udata] as udata on "
+        sql += "udata.contact_id=contact.contact_id and udata.udata_key='dynkund' "
+        sql += "where "
+        sql += "contact.create_time >= '" + begin_selection_date_time + "' and "
+        sql += "contact.create_time < '" + end_selection_date_time + "' and "
+        sql += "contact.contact_source_type='outbound' "
+        # sql += "and udata.udata_value is not null "
+        sql += "group by udata.udata_value "
+        sql += "order by udata.udata_value"
+
+        mssql_facade = self.data_base_ace
+        try:
+            sql_list_result = mssql_facade.select(sql)
+        except Exception as e:
+            raise Exception(e)
+
+        return sql_list_result
+
+    def generate_mobile_fixed_calls_export(self, **kwargs):
+        sql_result_list = []
+        start_date = None
+        end_date = None
+
+        for key, value in kwargs.items():
+            if key == 'start_date':
+                start_date = value
+            elif key == 'end_date':
+                end_date = value
+
+        where = ""
+        sql = ""
+        begin_selection_date_time = start_date  # '2024-01-01 00:00:00.000'  # beginDate.strftime("%Y-%m-%d %H:%M:%S")
+        end_selection_date_time = end_date  # '2024-02-01 00:00:00.000'  # endDate.strftime("%Y-%m-%d %H:%M:%S")
+
+        sql = "select sum(mobilT) as mobilT,"
+        sql += "sum(fastT) as fastT "
+        sql += "from "
+        sql += "(select contact.create_time,"
+        sql += "ivr_udata.udata_value,"
+        sql += "case when ivr_udata.udata_value LIKE '+467%' then 1 else 0 end as mobilT,"
+        sql += "case when ivr_udata.udata_value NOT LIKE '+467%' then 1 else 0 end as fastT "
+        sql += "from "
+        sql += "[CGINTERFACE_EXT].[dbo].[cg_hist_contact] as contact "
+        sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_agent_contact] as agent on "
+        sql += "agent.contact_id = contact.contact_id "
+        sql += "left join [CGINTERFACE_EXT].[dbo].[cg_hist_ivr_measuring_data] as ivr_data on "
+        sql += "ivr_data.contact_id=contact.contact_id and point_id='192.30' "
+        sql += "left join [CGINTERFACE_EXT].[dbo].[cg_hist_ivr_measuring_udata] as ivr_udata on "
+        sql += "ivr_udata.uuid=ivr_data.uuid and ivr_udata.seq_no=2 "
+        sql += "left join [CGINTERFACE_EXT].[dbo].[cg_hist_udata] as udata on "
+        sql += "udata.contact_id=contact.contact_id and udata.udata_key='ivCustomerAddressSrv' "
+        sql += "where "
+        sql += "contact.row_id > 0 and "
+        sql += "contact.create_time >= '" + begin_selection_date_time + "' and "
+        sql += "contact.create_time < '" + end_selection_date_time + "' and "
+        sql += "contact.entrance_escpoint = '118400' and "
+        sql += "contact.contact_source_type = 'ivr' and "
+        sql += "contact.release_type in ('release','transferedOutbound')"
+        sql += ") as sub"
+
+        # return list(self.dbs.values())[0].select(sql) # old code
+        db_conn_name = self.name  # "Name": "CGINTERFACE_EXT" # just for test
+        mssql_facade = self.data_base_ace  # "Name": "CGINTERFACE_EXT"
+        try:
+            sql_result_list = mssql_facade.select(sql)
+        except Exception as e:
+            raise Exception(e)
+
+        return sql_result_list
+
+    def generate_manual_sms_export(self, **kwargs):
+        sql_result_list = []
+        start_date = None
+        end_date = None
+
+        for key, value in kwargs.items():
+            if key == 'start_date':
+                start_date = value
+            elif key == 'end_date':
+                end_date = value
+
+        where = ""
+        sql = ""
+        begin_selection_date_time = start_date  # '2024-01-01 00:00:00.000'  # beginDate.strftime("%Y-%m-%d %H:%M:%S")
+        end_selection_date_time = end_date  # '2024-02-01 00:00:00.000'  # endDate.strftime("%Y-%m-%d %H:%M:%S")
+
+        sql = "select [Service], "
+        sql += "count(*) as CntCalls,"
+        sql += "sum(duration)/count(*) as AHT "
+        sql += "from "
+        sql += "(select udata_value as [service],"
+        sql += "DATEDIFF(ss,contact.contact_established_time,contact.close_time) as duration "
+        sql += "from "
+        sql += "[CGINTERFACE_EXT].[dbo].[cg_hist_contact] as contact "
+        sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_udata] udata on "
+        sql += "udata.contact_id =contact.contact_id and udata.udata_key='workItemSource' "
+        sql += "where "
+        sql += "contact.create_time >= '" + begin_selection_date_time + "' and "
+        sql += "contact.create_time < '" + end_selection_date_time + "' and "
+        sql += "contact.source_address='WI_AQA' and "
+        sql += "contact.contact_source_type='emailserver' "
+        sql += ") as sub "
+        sql += "group by [service]"
+
+        # return list(self.dbs.values())[0].select(sql) # old code
+        db_conn_name = self.name  # "Name": "CGINTERFACE_EXT" # just for test
+        mssql_facade = self.data_base_ace  # "Name": "CGINTERFACE_EXT"
+        try:
+            sql_result_list = mssql_facade.select(sql)
+        except Exception as e:
+            raise Exception(e)
+
+        return sql_result_list
+
+    def generate_servey_export(self, **kwargs):
+        sql_result_list = []
+        start_date = None
+        end_date = None
+
+        for key, value in kwargs.items():
+            if key == 'start_date':
+                start_date = value
+            elif key == 'end_date':
+                end_date = value
+
+        where = ""
+        sql = ""
+        begin_selection_date_time = start_date  # '2024-01-01 00:00:00.000'  # beginDate.strftime("%Y-%m-%d %H:%M:%S")
+        end_selection_date_time = end_date  # '2024-02-01 00:00:00.000'  # endDate.strftime("%Y-%m-%d %H:%M:%S")
+
+        sql = "SELECT udata.udata_value as [Service],"
+        sql += "max(contact.entrance_escpoint) as Escpoint, "
+        sql += "count(*) as CntCalls "
+        sql += "from "
+        sql += "[CGINTERFACE_EXT].[dbo].[cg_hist_contact] as contact "
+        sql += "left outer join [cg_hist_udata] as udata on  "
+        sql += "udata.contact_id = contact.contact_id and udata.udata_key = 'surveyId' "
+        sql += "where "
+        sql += "contact.contact_established_time >= '" + begin_selection_date_time + "' and "
+        sql += "contact.contact_established_time < '" + end_selection_date_time + "' and "
+        sql += "udata.udata_value is not null "
+        sql += "group by udata.udata_value "
+        sql += "order by udata.udata_value"
+
+        # return list(self.dbs.values())[0].select(sql) # old code
+        db_conn_name = self.name  # "Name": "CGINTERFACE_EXT" # just for test
+        mssql_facade = self.data_base_ace  # "Name": "CGINTERFACE_EXT"
+        try:
+            sql_result_list = mssql_facade.select(sql)
+        except Exception as e:
+            raise Exception(e)
+
+        return sql_result_list
+
+    def generate_company_export(self, **kwargs):
+        sql_result_list = []
+        start_date = None
+        end_date = None
+
+        for key, value in kwargs.items():
+            if key == 'start_date':
+                start_date = value
+            elif key == 'end_date':
+                end_date = value
+            elif key == 'company':
+                company = value
+
+        # company = "24 rental"
+        where = ""
+        sql = ""
+        begin_selection_date_time = start_date  # '2024-01-01 00:00:00.000'  # beginDate.strftime("%Y-%m-%d %H:%M:%S")
+        end_selection_date_time = end_date  # '2024-02-01 00:00:00.000'  # endDate.strftime("%Y-%m-%d %H:%M:%S")
+
+        sql = "select contact.contact_id as ServiceId,"
+        sql += "contact.entrance_escpoint as Company, "
+        sql += "CONVERT(VARCHAR(23),contact.create_time,120) as IncomingTime,"
+        sql += "CONVERT(VARCHAR(23),contact.contact_established_time,120) as AnsweredTime, "
+        sql += "CONVERT(VARCHAR(23),stat.stop_time,120) as FinnishedTime,"
+        sql += "case when adm.set_value_gui_desc is not null then "
+        sql += "adm.set_value_gui_desc else 'Ej registerad' end as Category, "
+        sql += "case when udata2.udata_value is not null then "
+        sql += "udata2.udata_value else '-' end as Comment "
+        sql += "from "
+        sql += "[CGINTERFACE_EXT].[dbo].[cg_hist_contact] as contact "
+        sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_udata] as udata on "
+        sql += "udata.contact_id=contact.contact_id and udata.udata_key = 'outcome' "
+        sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_adm_value_set] as adm on "
+        sql += "adm.set_value=udata.udata_value "
+        sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_udata] udata2 on "
+        sql += "udata2.contact_id=contact.contact_id and udata2.udata_key='comment' "
+        sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_agent_status] as stat on "
+        sql += "stat.contact_id=contact.contact_id and stat.agent_status='wrapup' "
+        sql += "where "
+        sql += "contact.create_time >= '" + begin_selection_date_time + "' and "
+        sql += "contact.create_time < '" + end_selection_date_time + "' and "
+        sql += "contact.entrance_escpoint = '" + company + "' and  "
+        sql += "contact.contact_source_type='ivr' and "
+        sql += "contact.contact_established_time is not NULL "
+        sql += "order by contact.create_time"
+
+        # return list(self.dbs.values())[0].select(sql) # old code
+        db_conn_name = self.name  # "Name": "CGINTERFACE_EXT" # just for test
+        mssql_facade = self.data_base_ace  # "Name": "CGINTERFACE_EXT"
+        try:
+            sql_result_list = mssql_facade.select(sql)
+        except Exception as e:
+            raise Exception(e)
+
+        return sql_result_list
