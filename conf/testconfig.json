@@ -1,6 +1,6 @@
 {
     "Application": {
-        "Class": "Application",
+        "Class": "WebApplication",
         "Report": "To console",
         "DebugLevel": "DEBUG",
         "Logfile": "log/logfile.txt",
@@ -40,36 +40,36 @@
         {
             "Module": "core",
             "Class": "MySQLFacade",
-            "Host": "10.62.11.12",
-            "User": "sa",
-            "Password": "Basill10%",
+            "Host": "10.80.13.4",
+            "User": "mark",
+            "Password": "L@73x6_4M@rk",
             "Database": "aggregated_data",
             "Name": "AggregateDataTest"
         },
         {
             "Module": "core",
             "Class": "MySQLPoolFacade",
-            "Host": "10.62.11.12",
-            "User": "sa",
-            "Password": "Basill10%",
+            "Host": "10.80.13.4",
+            "User": "mark",
+            "Password": "L@73x6_4M@rk",
             "Database": "aggregated_data",
             "Name": "AggregateDataPoolTest"
         },
         {
             "Module": "core",
             "Class": "MySQLPoolFacade",
-            "Host": "10.62.11.12",
-            "User": "sa",
-            "Password": "Basill10%",
+            "Host": "10.80.13.4",
+            "User": "mark",
+            "Password": "L@73x6_4M@rk",
             "Database": "ebs_cdr",
             "Name": "EBS_CDRPoolTest"
         },
         {
             "Module": "core",
             "Class": "MSSQLFacade",
-            "Host": "10.62.11.12",
-            "User": "sa",
-            "Password": "SbQTS2021#",
+            "Host": "db2.callguide.telia.com,1733",
+            "User": "dynavaHdiUser",
+            "Password": "$P27bskl23ow#QA8",
             "Database": "CGINTERFACE_EXT",
             "Name": "CGINTERFACE_EXT",
             "Extra": "Encrypt=no"
@@ -77,9 +77,9 @@
         {
             "Module": "core",
             "Class": "MSSQLFacade",
-            "Host": "10.62.11.12",
-            "User": "sa",
-            "Password": "SbQTS2021#",
+            "Host": "10.35.8.26",
+            "User": "pope01",
+            "Password": "PoppeJS66?",
             "Database": "Dynava_SE",
             "Name": "Dynava_SE",
             "Extra": "Encrypt=no"
