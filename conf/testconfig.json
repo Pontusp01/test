@@ -83,6 +83,16 @@
             "Database": "Dynava_SE",
             "Name": "Dynava_SE",
             "Extra": "Encrypt=no"
+        },
+        {
+            "Module": "core",
+            "Class": "MSSQLFacade",
+            "Host": "10.35.8.26",
+            "User": "pope01",
+            "Password": "PoppeJS66?",
+            "Database": "SNAPS",
+            "Name": "SNAPS",
+            "Extra": "Encrypt=no"
         }
     ],
     "Calculations": [
