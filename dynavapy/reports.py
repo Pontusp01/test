@@ -1660,7 +1660,51 @@ class AvailabilityReport(ReportLayer):
                 total_genomsnitts_rt,
                 total_genomsnitts_ebh
             ]
-            
+
+            worksheet.write_row(row, 0, data)
+            row += 1
+
+    def _create_activity_sheet(self, workbook, activity_data):
+        worksheet = workbook.add_worksheet('Aktivitet')
+        headers = ["Signatur", "Datum", "StarttimePeriod", "EndtimePeriod", 
+                   "Typ", "Cp", "Start", "Stop", "HT"]
+
+        # Formatering för kolumnrubriker
+        header_format = workbook.add_format({
+            'bold': True, 
+            'align': 'center', 
+            'valign': 'vcenter', 
+            'border': 1, 
+            'bg_color': '#D3D3D3'
+        })
+        
+        # Skriv ut kolumnrubrikerna
+        worksheet.write_row('A1', headers, header_format)
+
+        # Justera kolumnbredder efter behov
+        worksheet.set_column('A:A', 10)  # Exempel: Justera bredden på första kolumnen
+        worksheet.set_column('B:B', 10)
+        worksheet.set_column('C:D', 15)
+        worksheet.set_column('E:E', 10)
+        worksheet.set_column('F:F', 5)
+        worksheet.set_column('G:H', 15)
+        worksheet.set_column('I:I', 10)
+
+        # Skriv data till Excel-arket
+        row = 1
+        for record in activity_data:
+            # Anta att varje 'record' innehåller all nödvändig information
+            data = [
+                record.get("Signatur", ""), 
+                record.get("Datum", "").strftime("%Y-%m-%d") if record.get("Datum") else "", 
+                record.get("StarttimePeriod", "").strftime("%H:%M:%S") if record.get("StarttimePeriod") else "", 
+                record.get("EndtimePeriod", "").strftime("%H:%M:%S") if record.get("EndtimePeriod") else "", 
+                record.get("Typ", ""), 
+                record.get("Cp", ""), 
+                record.get("Start", "").strftime("%H:%M:%S") if record.get("Start") else "", 
+                record.get("Stop", "").strftime("%H:%M:%S") if record.get("Stop") else "", 
+                record.get("HT", "")
+            ]
             worksheet.write_row(row, 0, data)
             row += 1
 
