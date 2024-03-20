@@ -1,6 +1,6 @@
 import os
 from typing import List, Type
-
+import json;
 import xlsxwriter
 from datetime import datetime
 from datetime import timedelta
@@ -1464,13 +1464,14 @@ class AvailabilityReport(ReportLayer):
     def process(self, **kwargs):
         params = kwargs
         Availability_summary = AvailabilitySummary()
-        params['userid']="'ADHE01'"
+        #params['userid']="'ADHE01'"
         params['from_date'] = '2024-03-08'
         # params['to_date'] = '2024-03-12'
         yearx = int(params['from_date'][0:4])
         monthx = int(params['from_date'][5:7])
         dayx = int(params['from_date'][8:10])
         from_date_x = datetime(yearx, monthx, dayx)
+        i = 0
         if params.get('to_date') is not None:
             yearx = int(params['to_date'][0:4])
             monthx = int(params['to_date'][5:7])
@@ -1480,7 +1481,6 @@ class AvailabilityReport(ReportLayer):
         else:
             curr_date = from_date_x
             last_date = from_date_x
-
         while curr_date <= last_date:
             Availability_summary.AddReportDate(curr_date)
             curr_date = curr_date + timedelta(days=1)
@@ -1539,8 +1539,8 @@ class AvailabilityReport(ReportLayer):
 
                         except Exception as e:
                             logging.info(
-                                "Schedule rec with xId: " + str(s_row.xID()) + " could not be imported!")
-                            raise Exception("Schedule rec xId: " + str(s_row.xID()) + "could not be imported! Import "
+                                "Schedule rec with xId: " + str(s_row.xId) + " could not be imported!")
+                            raise Exception("Schedule rec xId: " + str(s_row.xId) + "could not be imported! Import "
                                                                                       "aborted", e.args)
 
                     Availability_summary.GetShiftPerson(last_user_id).CalcWorkShiftSchedule()
@@ -1622,6 +1622,47 @@ class AvailabilityReport(ReportLayer):
             full_file_name = None
 
         return full_file_name
+
+    def _create_availability_sheet(self, workbook, availability_data):
+        worksheet = workbook.add_worksheet('Tillgänglighet')
+        headers = ["Signatur", "Datum", "Arbetstimmar", "Aktivtid", "Samtalstid", "Väntetid", "BlockeradTid", "Total tillg.tid", "Tillgänglighet", "Samtal", "AHT", "Genomsnitts RT", "Genomsnitts Ebh"]
+        
+        worksheet.write_row('A1', headers)
+
+        row = 1
+        for person in availability_data:
+
+            # Beräkningar baserade på de beskrivningarna enligt ekonomi
+            total_arbetstimmar = sum(person.get('logged_hours', []))
+            total_aktivtid = sum(person.get('active_periods', []))
+            total_samtalstid = sum(person.get('call_durations', []))
+            total_väntetid = sum(person.get('wait_times', []))
+            total_blockeradtid = sum(person.get('blocked_times', []))
+            total_tillgänglighetstid = total_samtalstid + total_väntetid
+            tillgänglighet = (total_tillgänglighetstid / total_arbetstimmar) * 100 if total_arbetstimmar > 0 else 0
+            antal_samtal = len(person.get('calls', []))
+            total_aht = (total_samtalstid / antal_samtal) if antal_samtal > 0 else 0
+            total_genomsnitts_rt = sum(person.get('response_times', [])) / antal_samtal if antal_samtal > 0 else 0
+            total_genomsnitts_ebh = sum(person.get('post_processing_times', [])) / antal_samtal if antal_samtal > 0 else 0
+
+            data = [
+                person.get("Signatur", ""), 
+                person.get("Datum", ""), 
+                total_arbetstimmar,
+                total_aktivtid,
+                total_samtalstid,
+                total_väntetid,
+                total_blockeradtid,
+                total_tillgänglighetstid,
+                tillgänglighet,
+                antal_samtal,
+                total_aht,
+                total_genomsnitts_rt,
+                total_genomsnitts_ebh
+            ]
+            
+            worksheet.write_row(row, 0, data)
+            row += 1
 
     def NewProcess(self, **kwargs):
         params = kwargs
