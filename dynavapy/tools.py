@@ -1146,19 +1146,25 @@ class ShiftPersonDates:
         # (y>x) -> True
         last_schedule = None
         curr_work_shift = None
+        i = 0
         for curr_schedule in self.Shift_schedules:
+            i += 1
             if last_schedule is None:
                 curr_work_shift = self.GetWorkingShift(curr_schedule.Starttime)  # .strftime("%Y-%m-%d"))
-                curr_work_shift.AddScheduleRec(curr_schedule)
+                
+                if curr_work_shift is not None:
+                    curr_work_shift.AddScheduleRec(curr_schedule)
                 last_schedule = curr_schedule
             else:
                 if curr_schedule.Starttime == last_schedule.Starttime and curr_schedule.Endtime == last_schedule.Endtime:
-                    curr_work_shift.AddScheduleRec(curr_schedule)
+                    if curr_work_shift is not None:
+                        curr_work_shift.AddScheduleRec(curr_schedule)
                 elif curr_schedule.Starttime == last_schedule.Endtime:
-                    curr_work_shift.AddScheduleRec(curr_schedule)
-                elif curr_schedule.Starttime.strftime("%Y-%m-%d") == curr_work_shift.Work_shift_date.strftime(
+                    if curr_work_shift is not None:
+                        curr_work_shift.AddScheduleRec(curr_schedule)
+                elif curr_work_shift is not None and curr_schedule.Starttime.strftime("%Y-%m-%d") == curr_work_shift.Work_shift_date.strftime(
                         "%Y-%m-%d"):
-                    # Delete already collected schedule recs
+                    # Delete already collected schedule recs   
                     curr_work_shift.ClearScheduleRecs()
                     curr_work_shift.AddScheduleRec(curr_schedule)
                 else:
@@ -1293,12 +1299,16 @@ class AvailabilitySummary:
         return result
 
     def GetShiftPerson(self, user_id):
+        logging.info(f"Attempting to retrieve ShiftPersonDates for user ID: {user_id}")
         result = None
         for shift_p in self.Shift_persons:
             if shift_p.User_id == user_id:
                 result = shift_p
                 break
+        if result is None:
+            logging.info(f"No ShiftPersonDates found for user ID: {user_id}. Current Shift_persons list: {[sp.User_id for sp in self.Shift_persons]}")
         return result
+
 
     def PersonExcist(self, user_id):
         if self.GetShiftPerson(user_id) is not None:
