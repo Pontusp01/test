@@ -9,7 +9,7 @@ from core import ReportLayer, SergelExportRow, SergelRow, pad_value, PadConfLett
 from core import ConfigurationError
 import logging
 
-from dynavapy import dblayer
+# from dynavapy import dblayer
 
 
 class TeleiSpecReport(ReportLayer):
