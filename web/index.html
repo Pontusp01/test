@@ -6,259 +6,298 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 
     <!-- Bootstrap CSS -->
-    <link rel="stylesheet" href="/thirdparty/bootstrap-4.6.2-dist/css/bootstrap.min.css"  crossorigin="anonymous">
+    <link rel="stylesheet" href="/thirdparty/bootstrap-4.6.2-dist/css/bootstrap.min.css" crossorigin="anonymous">
+    <link rel="icon" href="favicon.ico" type="image/x-icon">
     <script src="https://kit.fontawesome.com/a4f8cec6ae.js" crossorigin="anonymous"></script>
 
     <title>Dynava Web</title>
-    <script type="application/javascript">
-      var reportTypes = {}
-
-      async function populateReportTypes() {
-        var s = document.getElementById('report_types');
-        const resp = await fetch("/api/report/types");
-        const list = await resp.json();
-        for (var i = 0; i < list.length; i++) {
-          var l = list[i];
-          reportTypes[l.name] = l;
-          var r = s.add(new Option(l.name));
+    
+      <style>
+        #loader {
+          margin: auto;
+          width: 0%;
         }
+
+        .loader-wrapper {
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(255, 255, 255, 0.8);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 1000;
+        }
+
+        .loader {
+          border: 16px solid #f3f3f3;
+          border-radius: 50%;
+          border-top: 16px solid #3498db;
+          width: 120px;
+          height: 120px;
+          animation: spin 2s linear infinite;
+        }
+
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+      </style>
+
+<script type="application/javascript">
+  var reportTypes = {}
+
+  async function populateReportTypes() {
+    var s = document.getElementById('report_types');
+    const resp = await fetch("/api/report/types");
+    const list = await resp.json();
+    for (var i = 0; i < list.length; i++) {
+      var l = list[i];
+      reportTypes[l.name] = l;
+      var r = s.add(new Option(l.name));
+    }
+  }
+
+  async function populateReports() {
+    var t = document.getElementById('reports_table');
+
+    var tb = t.tBodies[0];
+    t.removeChild(tb);
+    newBody = document.createElement('tbody');
+    t.appendChild(newBody);
+
+    const resp = await fetch("/api/report");
+    const list = await resp.json();
+    for (var i = 0; i < list.length; i++) {
+      var l = list[i];
+      var r = t.tBodies[0].insertRow();
+      a = document.createElement('a');
+      a.href = "#";
+      a.setAttribute('onclick', 'downloadReport(\'' + l.name + '\'); return false;');
+      a.innerHTML = l.name;
+      r.insertCell().appendChild(a);
+      r.insertCell().innerHTML = l.modified;
+      a = document.createElement('a');
+      a.href = "#";
+      a.setAttribute('onclick', 'deleteReport(\'' + l.name + '\'); return false;');
+      a.innerHTML = '<i class="fa-solid fa-trash" style="color: #9197a1;"></i>';
+      r.insertCell().appendChild(a);
+    }
+  }
+
+  function downloadReport(fname) {
+    console.log('Download report: ' + fname);
+    url = '/api/report/details?name=' + fname
+    window.open(url);
+  }
+
+  async function deleteReport(fname) {
+    console.log('Delete report: ' + fname);
+    req = {
+      method: 'DELETE',
+    }
+    url = '/api/report/details?name=' + fname
+    const resp = await fetch(url, req);
+    if (!resp.ok) {
+      console.log("Delete report failed!");
+    } else {
+      populateReports();
+    }
+  }
+
+  function populatePage() {
+    populateReportTypes();
+    populateReports();
+  }
+
+  function onReportSelect(s) {
+    document.getElementById('createreportalertfailed').classList.add('d-none');
+    document.getElementById('createreportalert').classList.add('d-none');
+    paramList = [];
+    if (s.value != "") {
+      paramList = reportTypes[s.value].parameters;
+    }
+    t = document.getElementById('parameters_table');
+
+    var tb = t.tBodies[0];
+    t.removeChild(tb);
+    newBody = document.createElement('tbody');
+    t.appendChild(newBody);
+
+    for (var i = 0; i < paramList.length; i++) {
+      r = newBody.insertRow();
+      p = paramList[i];
+      r.insertCell().innerHTML = p.name;
+      t = "input";
+      if (p.type) {
+        t = p.type;
       }
+      if (t == 'input') {
+        input = document.createElement('input');
+        input.className = "form-control form-control-sm";
+        r.insertCell().appendChild(input);
+      } else if (t == 'select') {
+        input = document.createElement('select');
+        input.className = "form-control form-control-sm";
+        if (p.data) {
+          for (var i = 0; i < p.data.length; i++) {
+            input.add(new Option(p.data[i], p.data[i]));
+          }
+        }
+        r.insertCell().appendChild(input);
+      }
+    }
+  }
 
+  async function startReport(report) {
+    document.getElementById('loader-wrapper').classList.remove('d-none');
+    json = JSON.stringify(report);
+    console.log("Starting report: " + json);
+    req = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: json
+    }
+    try {
+      const resp = await fetch('/api/report', req);
+      document.getElementById('loader-wrapper').classList.add('d-none');
+      if (!resp.ok) {
+        const text = await resp.json();
+        console.log("Request failed: " + text.code + " - " + text.message);
+        document.getElementById('report_error_msg').innerHTML = text.message + " (" + text.code + ")";
+        document.getElementById('createreportalertfailed').classList.remove('d-none');
+      } else {
+        const result = await resp.json();
+        console.log("Report result: " + resp.ok + " - " + resp.status);
 
-      async function populateReports() {
-        var t = document.getElementById('reports_table');
+        if (result.report_path) {
+          pt = result.report_path.split("/")[1];
 
-        var tb = t.tBodies[0];
-        t.removeChild(tb);
-        newBody = document.createElement('tbody');
-        t.appendChild(newBody);
-
-        const resp = await fetch("/api/report");
-        const list = await resp.json();
-        for (var i = 0; i < list.length; i++) {
-          var l = list[i];
-          var r = t.tBodies[0].insertRow();
           a = document.createElement('a');
           a.href = "#";
-          a.setAttribute('onclick', 'downloadReport(\'' + l.name + '\'); return false;');
-          a.innerHTML = l.name;
-          r.insertCell().appendChild(a);
-          r.insertCell().innerHTML = l.modified;
-          a = document.createElement('a');
-          a.href = "#";
-          a.setAttribute('onclick', 'deleteReport(\'' + l.name + '\'); return false;');
-          a.innerHTML = '<i class="fa-solid fa-trash" style="color: #9197a1;"></i>';
-          r.insertCell().appendChild(a);
+          a.setAttribute('onclick', 'downloadReport(\'' + pt + '\'); return false;');
+          a.innerHTML = pt;
+
+          document.getElementById('report_msg').innerHTML = "";
+          document.getElementById('report_msg').appendChild(a);
+          document.getElementById('createreportalert').classList.remove('d-none');
+        } else {
+          throw new Error("Report path is not defined");
         }
-      }
-
-      function downloadReport(fname) {
-        console.log('Download report: ' + fname);
-        url = '/api/report/details?name=' + fname
-        window.open(url);
-      }
-
-      async function deleteReport(fname) {
-        console.log('Delete report: ' + fname);
-        req = {
-          method: 'DELETE',
-         }
-         url = '/api/report/details?name=' + fname
-         const resp = await fetch(url, req);
-         if (!resp.ok) {
-          console.log("Delete report failed!");
-         } else {
-          populateReports();
-         }
-
-      }
-
-      function populatePage() {
-        populateReportTypes();
         populateReports();
       }
+    } catch (error) {
+      console.error('Error:', error);
+      document.getElementById('report_error_msg').innerHTML = 'An unexpected error occurred.';
+      document.getElementById('createreportalertfailed').classList.remove('d-none');
+    }
+  }
 
-      function onReportSelect(s) {
-        document.getElementById('createreportalertfailed').classList.add('d-none');
-        document.getElementById('createreportalert').classList.add('d-none');
-        paramList = [];
-        if (s.value != "") {
-          paramList = reportTypes[s.value].parameters;
-        }
-        t = document.getElementById('parameters_table');
-
-        var tb = t.tBodies[0];
-        t.removeChild(tb);
-        newBody = document.createElement('tbody');
-        t.appendChild(newBody);
-
-        for (var i = 0; i < paramList.length; i++) {
-          r = newBody.insertRow();
-          p = paramList[i];
-          r.insertCell().innerHTML = p.name;
-          t = "input";
-          if (p.type) {
-            t = p.type;
-          }
-          if (t == 'input') {
-            input = document.createElement('input');
-            input.className = "form-control form-control-sm";
-            r.insertCell().appendChild(input);
-          } else if (t == 'select') {
-            input = document.createElement('select');
-            input.className = "form-control form-control-sm";
-            if (p.data) {
-              for (var i = 0; i < p.data.length; i++) {
-                input.add(new Option(p.data[i], p.data[i]));
-              }
-            }
-            r.insertCell().appendChild(input);
-          }
+  function onStartReport() {
+    document.getElementById('createreportalertfailed').classList.add('d-none');
+    document.getElementById('createreportalert').classList.add('d-none');
+    report = {};
+    report.parameters = {};
+    name = document.getElementById("report_types").value;
+    if (name != "") {
+      report.name = name;
+      rows = document.getElementById("parameters_table").tBodies[0].rows;
+      for (var i = 0; i < rows.length; i++) {
+        r = rows[i];
+        n = r.cells[0].innerHTML;
+        v = r.cells[1].firstChild.value;
+        if (v != "") {
+          report.parameters[n] = v;
         }
       }
+      startReport(report);
+    }
+  }
+</script>
+</head>
+<body onload="populatePage()">
+<nav class="navbar navbar-expand-lg navbar-light bg-light">
+  <a class="navbar-brand" href="#">Dynava</a>
+  <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+    <span class="navbar-toggler-icon"></span>
+  </button>
 
-      async function startReport(report) {
-        json = JSON.stringify(report);
-        console.log("Starting report: " + json);
-        req = {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: json
-         }
-         const resp = await fetch('/api/report', req);
-         if (!resp.ok) {
-          resp.json().then(text => {
-            console.log("Request failed: " + text.code + " - " + text.message);
-            document.getElementById('report_error_msg').innerHTML = text.message + " (" + text.code + ")";
-            document.getElementById('createreportalertfailed').classList.remove('d-none');
-            });
-         } else {
-          resp.json().then( result => {
-            console.log("Report result: " + resp.ok + " - " + resp.status);
+  <div class="collapse navbar-collapse" id="navbarSupportedContent">
+    <ul class="nav navbar navbar-nav mr-auto" role="tablist">
+      <li class="nav-item">
+        <a class="nav-link" href="#reports" data-toggle="tab">Rapporter</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" href="#createreport" data-toggle="tab">Skapa rapport</a>
+      </li>
+    </ul>
+  </div>
+</nav>
 
-            pt = result.report_path.split("/")[1];
-
-            a = document.createElement('a');
-            a.href = "#";
-            a.setAttribute('onclick', 'downloadReport(\'' + pt + '\'); return false;');
-            a.innerHTML = pt;
-
-            document.getElementById('report_msg').innerHTML = "";
-            document.getElementById('report_msg').appendChild(a);
-            document.getElementById('createreportalert').classList.remove('d-none');
-          });
-          populateReports();
-         }
-      }
-
-      function onStartReport() {
-        document.getElementById('createreportalertfailed').classList.add('d-none');
-        document.getElementById('createreportalert').classList.add('d-none');
-        report = {};
-        report.parameters = {};
-        name = document.getElementById("report_types").value;
-        if (name != "") {
-          report.name = name;
-          rows = document.getElementById("parameters_table").tBodies[0].rows;
-          for (var i = 0; i < rows.length; i++) {
-            r = rows[i];
-            n = r.cells[0].innerHTML;
-            v = r.cells[1].firstChild.value;
-            if (v != "") {
-              report.parameters[n] = v;
-            }
-          }
-          startReport(report);
-        }
-      }
-
-    </script>
-  </head>
-  <body onload="populatePage()">
-    <nav class="navbar navbar-expand-lg navbar-light bg-light">
-      <a class="navbar-brand" href="#">Dynava</a>
-      <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-
-      <div class="collapse navbar-collapse" id="navbarSupportedContent">
-        <ul class="nav navbar navbar-nav mr-auto" role="tablist">
-          <li class="nav-item">
-            <a class="nav-link" href="#reports" data-toggle="tab">Rapporter</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#createreport" data-toggle="tab">Skapa rapport</a>
-          </li>
-        </ul>
-      </div>
-    </nav>
-
-    <div class="container mt-4">
-      <div class="tab-content" id="tabcontent">
-        <div class="tab-pane fade" id="reports">
-            <div>
-              <div class="table-responsive">
-                <table id="reports_table" class="table">
-                  <thead>
-                    <tr>
-                      <th>Namn</th><th>Skapad</th><th></th>
-                    </tr>
-
-                  </thead>
-                  <tbody>
-
-                  </tbody>
-                </table>
-                </div>
-              </div>
-        </div>
-       <div class="tab-pane fade" id="createreport">
-         <div>
-           <form>
-              <div class="row">
-                <div class="form-group col-md-4">
-                  <label>Rapporttyp</label>
-                  <select class="form-control p-2" id="report_types" onchange="onReportSelect(this);">
-                    <option value=""></option>
-                  </select>
-                </div>
-                <div class="form-group col-md-6">
-                  <label>Parametrar</label>
-                  <table class="table table-sm" id="parameters_table">
-                    <thead>
-                      <tr>
-                        <th>Namn</th>
-                        <th>Värde</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-
-                    </tbody>
-
-                  </table>
-                </div>
-                <div class="col-md-2 my-auto ml-auto">
-                  <button type="button" class="btn btn-primary" onclick="onStartReport()">Skapa</button>
-                </div>
-              </div>
-              <div id="createreportalert" class="alert alert-success d-none text-center">
-                <p class="font-weight-bold">Rapport skapad!</p>
-                <span id="report_msg"></span>
-              </div>
-              <div id="createreportalertfailed" class="alert alert-warning d-none text-center">
-                <p class="font-weight-bold">Misslyckades att skapa rapport!</p>
-                <span id="report_error_msg"></span>
-              </div>
-           </form>
-          </div>
+<div class="container mt-4">
+  <div class="tab-content" id="tabcontent">
+    <div class="tab-pane fade" id="reports">
+      <div>
+        <div class="table-responsive">
+          <table id="reports_table" class="table">
+            <thead>
+              <tr>
+                <th>Namn</th><th>Skapad</th><th></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
         </div>
       </div>
-
     </div>
+    <div class="tab-pane fade" id="createreport">
+      <div>
+        <form>
+          <div class="row">
+            <div class="form-group col-md-4">
+              <label>Rapporttyp</label>
+              <select class="form-control p-2" id="report_types" onchange="onReportSelect(this);">
+                <option value=""></option>
+              </select>
+            </div>
+            <div class="form-group col-md-6">
+              <label>Parametrar</label>
+              <table class="table table-sm" id="parameters_table">
+                <thead>
+                  <tr>
+                    <th>Namn</th>
+                    <th>Värde</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="col-md-2 my-auto ml-auto">
+              <button type="button" class="btn btn-primary" onclick="onStartReport()">Skapa</button>
+            </div>
+          </div>
+          <div id="createreportalert" class="alert alert-success d-none text-center">
+            <p class="font-weight-bold">Rapport skapad!</p>
+            <span id="report_msg"></span>
+          </div>
+          <div id="createreportalertfailed" class="alert alert-warning d-none text-center">
+            <p class="font-weight-bold">Misslyckades att skapa rapport!</p>
+            <span id="report_error_msg"></span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
 
+<div id="loader-wrapper" class="loader-wrapper d-none">
+  <div class="loader"></div>
+</div>
 
-    <script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.slim.min.js" integrity="sha384-DfXdz2htPH0lsSSs5nCTpuj/zy4C+OGpamoFVy38MVBnE+IbbVYUew+OrCXaRkfj" crossorigin="anonymous"></script>
-    <script src="thirdparty/bootstrap-4.6.2-dist/js/bootstrap.bundle.min.js"  crossorigin="anonymous"></script>
-
-  </body>
+<!-- jQuery and Bootstrap Bundle (includes Popper) -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" crossorigin="anonymous"></script>
+<script src="/thirdparty/bootstrap-4.6.2-dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+</body>
 </html>
