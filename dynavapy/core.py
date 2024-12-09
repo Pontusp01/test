@@ -598,6 +598,8 @@ class WebApplication(Application):
             self.web_handler_class = getattr(m, a['WebhandlerClass'])
         if a.get('WebRoot'):
             self.web_root = os.getcwd() + "/" + a['WebRoot']
+        if a.get('WebPort'):
+            self.http_port = a['WebPort']
 
         web_root = self.web_root
 
