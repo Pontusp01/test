@@ -29,6 +29,20 @@
                 "-a",
                 "WebApplication"
             ]
+        },
+        {
+            "name": "AceDeb Parser",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "dynavapy/acedeb_parser.py",
+            "console": "integratedTerminal",
+            "cwd": "/Users/robertl/dev/repos/pythonrepo",
+            "args": [
+                "-s",
+                "export",
+                "-t",
+                "test"
+            ]
         }
 
     ]

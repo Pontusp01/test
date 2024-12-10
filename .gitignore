@@ -53,6 +53,7 @@ reports/
 *.bat
 venv/
 log/
-
+export/
+test/
 
 
