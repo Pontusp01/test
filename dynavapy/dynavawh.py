@@ -15,12 +15,21 @@ class DynavaWebHandler(WebHandler):
 
         if url == 'report/types':
             reply = []
-            for report_name in web_application.report:
-                rObj = web_application.reports[report_name]
-                if rObj:
-                    r = {"name": report_name, "parameters": rObj.get_parameters()}
-                    reply.append(r)
+            logging.debug("Available reports: %s", list(web_application.reports.keys()))
+            for report_name in list(web_application.reports.keys()):
+                if report_name.capitalize() in ['To table'.capitalize(), 'To Console'.capitalize()]:
+                    continue
+                
+                try:
+                    rObj = web_application.reports[report_name]
+                    if rObj:
+                        r = {"name": report_name, "parameters": rObj.get_parameters()}
+                        reply.append(r)
+                except KeyError as e:
+                    logging.error("Report not found: %s", report_name)
+                    continue
 
+            logging.debug("Available report types: %s", reply)
             self.pack_json_reply(reply)
 
         elif url == 'report/details':

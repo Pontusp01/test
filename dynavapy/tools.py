@@ -619,6 +619,14 @@ class ScheduleRow:
         self._loneart = None
 
     @property
+    def StarttimePeriod(self):
+        return self.Starttime.strftime("%Y-%m-%d %H:%M:%S") if self.Starttime else ""
+
+    @property
+    def EndtimePeriod(self):
+        return self.Endtime.strftime("%Y-%m-%d %H:%M:%S") if self.Endtime else ""
+        
+    @property
     def xId(self):
         return self._xId
 
@@ -760,6 +768,14 @@ class EventRec:
         self._rt = None
         self._cp = None
         self._datum = None
+
+    @property
+    def StarttimePeriod(self):
+        return self.Starttime.strftime("%Y-%m-%d %H:%M:%S") if self.Starttime else ""
+
+    @property
+    def EndtimePeriod(self):
+        return self.Endtime.strftime("%Y-%m-%d %H:%M:%S") if self.Endtime else ""
 
     @property
     def xId(self):
@@ -1004,6 +1020,21 @@ class WorkingShift:
     def AddEventRec(self, event_rec):
         self.Event_recs.append(event_rec)
 
+    @staticmethod
+    def safe_strptime(date_str_or_datetime, date_format):
+        if isinstance(date_str_or_datetime, datetime):
+            return date_str_or_datetime
+
+        if date_str_or_datetime == '00-00-00 00:00:00':
+            logging.error(f"Ogiltig datumsträng hittad och omvandlad: {date_str_or_datetime}")
+            date_str_or_datetime = '1900-01-01 00:00:00'
+
+        try:
+            return datetime.strptime(date_str_or_datetime, date_format)
+        except ValueError as e:
+            logging.error(f"Ogiltig datumsträng: {date_str_or_datetime}, Fel: {e}")
+            return None
+
     def SummarizeEventRecs(self):
         alpha = 0
         for curr_event_rec in self.Event_recs:
@@ -1101,8 +1132,41 @@ class ShiftPersonDates:
     @property
     def Working_shifts(self):
         return self._working_shifts
+        
+    def get_schedule_row_by_event(self, event_rec):
+            # Ensure that work_shift_date is a datetime object
+            if isinstance(event_rec.Starttime, str):
+                event_rec_starttime = datetime.strptime(event_rec.Starttime, "%Y-%m-%d %H:%M:%S")
+            else:
+                event_rec_starttime = event_rec.Starttime
+            
+            work_shift = self.GetWorkingShift(event_rec_starttime.strftime("%Y-%m-%d"))
+            
+            if work_shift:
+                for schedule_row in work_shift.Shift_schedules:
+                    # Ensure that schedule_row Starttime and Endtime are datetime objects
+                    if isinstance(schedule_row.Starttime, str):
+                        schedule_row_starttime = datetime.strptime(schedule_row.Starttime, "%Y-%m-%d %H:%M:%S")
+                    else:
+                        schedule_row_starttime = schedule_row.Starttime
+                    
+                    if isinstance(schedule_row.Endtime, str):
+                        schedule_row_endtime = datetime.strptime(schedule_row.Endtime, "%Y-%m-%d %H:%M:%S")
+                    else:
+                        schedule_row_endtime = schedule_row.Endtime
 
-    def GetWorkingShift(self, shift_d):
+                    # Now compare the datetime objects
+                    if schedule_row_starttime <= event_rec_starttime and schedule_row_endtime >= event_rec_starttime:
+                        return schedule_row
+                    
+            return None 
+
+    def GetWorkingShift(self, shift_d_str):
+        if isinstance(shift_d_str, str):
+            shift_d = datetime.strptime(shift_d_str, "%Y-%m-%d")
+        else:
+            shift_d = shift_d_str
+
         result = None
         for work_sh in self.Working_shifts:
             if work_sh.Work_shift_date.strftime("%Y-%m-%d") == shift_d.strftime("%Y-%m-%d"):
@@ -1146,19 +1210,25 @@ class ShiftPersonDates:
         # (y>x) -> True
         last_schedule = None
         curr_work_shift = None
+        i = 0
         for curr_schedule in self.Shift_schedules:
+            i += 1
             if last_schedule is None:
                 curr_work_shift = self.GetWorkingShift(curr_schedule.Starttime)  # .strftime("%Y-%m-%d"))
-                curr_work_shift.AddScheduleRec(curr_schedule)
+                
+                if curr_work_shift is not None:
+                    curr_work_shift.AddScheduleRec(curr_schedule)
                 last_schedule = curr_schedule
             else:
                 if curr_schedule.Starttime == last_schedule.Starttime and curr_schedule.Endtime == last_schedule.Endtime:
-                    curr_work_shift.AddScheduleRec(curr_schedule)
+                    if curr_work_shift is not None:
+                        curr_work_shift.AddScheduleRec(curr_schedule)
                 elif curr_schedule.Starttime == last_schedule.Endtime:
-                    curr_work_shift.AddScheduleRec(curr_schedule)
-                elif curr_schedule.Starttime.strftime("%Y-%m-%d") == curr_work_shift.Work_shift_date.strftime(
+                    if curr_work_shift is not None:
+                        curr_work_shift.AddScheduleRec(curr_schedule)
+                elif curr_work_shift is not None and curr_schedule.Starttime.strftime("%Y-%m-%d") == curr_work_shift.Work_shift_date.strftime(
                         "%Y-%m-%d"):
-                    # Delete already collected schedule recs
+                    # Delete already collected schedule recs   
                     curr_work_shift.ClearScheduleRecs()
                     curr_work_shift.AddScheduleRec(curr_schedule)
                 else:
@@ -1293,12 +1363,16 @@ class AvailabilitySummary:
         return result
 
     def GetShiftPerson(self, user_id):
+        logging.info(f"Attempting to retrieve ShiftPersonDates for user ID: {user_id}")
         result = None
         for shift_p in self.Shift_persons:
             if shift_p.User_id == user_id:
                 result = shift_p
                 break
+        if result is None:
+            logging.info(f"No ShiftPersonDates found for user ID: {user_id}. Current Shift_persons list: {[sp.User_id for sp in self.Shift_persons]}")
         return result
+
 
     def PersonExcist(self, user_id):
         if self.GetShiftPerson(user_id) is not None:
