@@ -113,6 +113,13 @@
               }
             }
             r.insertCell().appendChild(input);
+          } else if (t == 'checkbox') {
+            input = document.createElement('input');
+            input.type = 'checkbox';
+            if (p.data) {
+               input.checked = p.data;
+            }
+            r.insertCell().appendChild(input);
           }
         }
       }
@@ -163,7 +170,12 @@
           for (var i = 0; i < rows.length; i++) {
             r = rows[i];
             n = r.cells[0].innerHTML;
-            v = r.cells[1].firstChild.value;
+            valueNode = r.cells[1].firstChild;
+            if (valueNode.type == 'checkbox') {
+              v = valueNode.checked;
+            } else {
+              v = valueNode.value;
+            }
             if (v != "") {
               report.parameters[n] = v;
             }

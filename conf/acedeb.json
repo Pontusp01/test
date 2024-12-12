@@ -4,9 +4,9 @@
     "PromisData": {
        "SergelExpFirstRec":
        {
-         "fileSeq": 1928,
-         "seqNo": 1952136,
-         "rowID": 1946971
+         "fileSeq": 2993,
+         "seqNo": 2868887,
+         "rowID": 3547122
        },
        "118888":
        {
@@ -108,7 +108,7 @@
               "max": 0,
               "time": 0,
               "diff_tariff": 0,
-              "presystem": 4900
+              "presystem": 4990
        },
       "118800": {
               "manual": 0,

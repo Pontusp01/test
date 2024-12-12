@@ -732,7 +732,7 @@ class AceDebitingReport(ReportLayer):
         super().__init__(name)
         self.output_path = None
         self.promis_data = None
-        self.parameters = [{'name': 'period', 'type': 'select', 'data': self.generate_months()}]
+        self.parameters = []
 
     def setup(self, calculations, config):
         super().setup(calculations, config)
@@ -766,6 +766,7 @@ class AceDebitingReport(ReportLayer):
             try:
                 sergel_exp_conf = self.calculations[1]
                 # "Calculations": "Name": "Dynava_SE","Class": "AceDebitingSergel"
+                params['top'] = 1
                 sergel_export_rows = sergel_exp_conf.generate_sergel_export(**params)
                 logging.info("Antal poster från tabell: [SergelExport] %s st", str(len(sergel_export_rows)))
                 if len(sergel_export_rows) == 1:
@@ -796,6 +797,16 @@ class AceDebitingReport(ReportLayer):
             max_error_recs = self.promis_data['MaxErrors']
             error_recs = 0
             file1 = None
+
+            # add release_types
+            relTypes = []
+            rr = {"release_type": "piqSameErrand", "feedback": None}
+            relTypes.append(rr)
+            rr = {"release_type": "piqNewErrand", "feedback": None}
+            relTypes.append(rr)
+
+            params['release_types'] = relTypes
+
             # data = self.calculations[0].generate_data(**params)
             ace_deb = self.calculations[0]  # "Calculations": "Name": "CGINTERFACE_EXT","Class": "AceDebitingSergel"
             data = ace_deb.generate_data(**params)
@@ -1662,3 +1673,93 @@ class AvailabilityReport(ReportLayer):
             full_file_name = None
 
         return full_file_name
+
+
+class SergelStatisticsReport(ReportLayer):
+    def __init__(self, name):
+        super().__init__(name)
+        self.output_path = None
+        self.promis_data = None
+        self.output_path = None
+        self.output_file = None
+        self.parameters = [{'name': 'aggregated', 'type': 'checkbox', 'data': True}]
+
+    def setup(self, calculations, config):
+        super().setup(calculations, config)
+        self.output_path = config['OutputPath']
+        self.output_file = self.output_path + "/" + config['OutputFile']
+
+    def process(self, **kwargs):
+        params = kwargs
+
+        sergel_exp_conf = self.calculations[0]
+        # "Calculations": "Name": "Dynava_SE","Class": "AceDebitingSergel"
+        data = sergel_exp_conf.generate_sergel_export(**params)
+
+        agg = False
+        if 'aggregated' in params:
+            agg = params['aggregated']
+
+        header = ""
+        if len(data) > 0:
+
+            h = ""
+            t = ""
+
+            if agg:
+                h = "Date\tSelectedRecs\t"
+                h += "ImportedRecs\tExportedRecs\tErrorRecs\tAnoIsNull"
+                h += "\r"
+                dateDict = {}
+                for r in data:
+                    dt = r[1].date()
+                    if dt in dateDict:
+                        rr = dateDict[dt]
+                        rr['SelectedRecs'] += r[5]
+                        rr['ImportedRecs'] += r[6]
+                        rr['ExportedRecs'] += r[7]
+                        rr['ErrorRecs'] += r[8]
+                        rr['AnoIsNull'] += r[9]
+                    else:
+                        rr = {}
+                        rr['Date'] = dt
+                        rr['SelectedRecs'] = r[5]
+                        rr['ImportedRecs'] = r[6]
+                        rr['ExportedRecs'] = r[7]
+                        rr['ErrorRecs'] = r[8]
+                        rr['AnoIsNull'] = r[9]
+                        dateDict[dt] = rr
+
+                data = sorted(dateDict.items())
+
+                t = ""
+                for k, v in data:
+                    s = ""
+                    s += v['Date'].strftime('%Y-%m-%d') + "\t"
+                    s += str(v['SelectedRecs']) + "\t"
+                    s += str(v['ImportedRecs']) + "\t"
+                    s += str(v['ExportedRecs']) + "\t"
+                    s += str(v['ErrorRecs']) + "\t"
+                    s += str(v['AnoIsNull'])
+                    t += s + "\r"
+
+            else:
+                h = "ID\tCreated\tLastFileSeqNr\tLastRecSeqNr\tLastRowID\tSelectedRecs\t"
+                h += "ImportedRecs\tExportedRecs\tErrorRecs\tAnoIsNull\tAddedSettleNo"
+                h += "\r"
+
+                t = ""
+                for r in data:
+                    s = ""
+                    for i in range(len(r)):
+                        if s != "":
+                            s += "\t"
+                        s += str(r[i])
+                    t += s + "\r"
+
+            f = open(self.output_file, "w")
+            f.write(h)
+            f.write(t)
+            f.close()
+        return self.output_file
+

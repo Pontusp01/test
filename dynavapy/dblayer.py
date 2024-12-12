@@ -166,6 +166,7 @@ class AceDebitingSergel(CalculationLayer):
         cred = None
         group_by = None
         sergel_exp_row = SergelExportRow()
+        release_type_list = []
 
         for key, value in kwargs.items():
             if key == 'start_date':
@@ -184,6 +185,8 @@ class AceDebitingSergel(CalculationLayer):
                 group_by = value
             elif key == 'sergelExport':
                 sergel_exp_row = value
+            elif key == 'release_types':
+                release_type_list = value
 
         where = ""
         sql = ""
@@ -296,6 +299,28 @@ class AceDebitingSergel(CalculationLayer):
         sql += "((contact.release_type ='systemDrop') and "
         sql += "(contact.feedback ='deletedBySystem') and "
         sql += "(contact.target_domain is null))"
+
+        for r in release_type_list:
+            sql += " or "
+            sql += "("
+            sql = sql + "(contact.release_type = '" + r['release_type'] + "')"
+            if 'target_domain' in r:
+                sql = sql + " and (contact.target_domain"
+                if r['target_domain'] is not None:
+                    sql = sql + " = '" + r['target_domain'] + "'"
+                else:
+                    sql += " is null"
+                sql += ")"
+            if 'feedback' in r:
+                sql = sql + " and (contact.feedback"
+                if r['feedback'] is not None:
+                    sql = sql + " = '" + r['feedback'] + "'"
+                else:
+                    sql += " is null"
+                sql += ")"
+
+            sql += ")"
+
         sql += ")"
         sql += ")"
         sql += ") "
@@ -339,15 +364,34 @@ class AceDebitingSergel(CalculationLayer):
         where = ""
         sql = ""
 
-        sql = "select top (1) xID,"
-        sql += "xCreated,"
-        sql += "xModified,"
-        sql += "LastFileSeqNr,"
-        sql += "LastRecSeqNr,"
-        sql += "LastRowID "
-        sql += "from "
-        sql += "[Dynava_SE].[dbo].[SergelExport] "
-        sql += "order by xID DESC"
+        params = kwargs
+        if 'top' in params:
+            sql = "select top (" + str(params['top']) + ") "
+            sql += "xID,"
+            sql += "xCreated,"
+            sql += "xModified,"
+            sql += "LastFileSeqNr,"
+            sql += "LastRecSeqNr,"
+            sql += "LastRowID "
+            sql += "from "
+            sql += "[Dynava_SE].[dbo].[SergelExport] "
+            sql += "order by xID DESC"
+        else:
+            sql = "select "
+            sql += "xID,"
+            sql += "xCreated,"
+            sql += "LastFileSeqNr,"
+            sql += "LastRecSeqNr,"
+            sql += "LastRowID,"
+            sql += "SelectedRecs,"
+            sql += "ImportedRecs,"
+            sql += "ExportedRecs,"
+            sql += "ErrorRecs,"
+            sql += "AnoIsNull,"
+            sql += "AddedSettleNo "
+            sql += "from "
+            sql += "[Dynava_SE].[dbo].[SergelExport] "
+            sql += "order by xID DESC"
 
         # return list(self.dbs.values())[0].select(sql) # old code
         db_conn_name = self.name  # "Name": "CGINTERFACE_EXT" # just for test
