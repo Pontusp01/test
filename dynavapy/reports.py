@@ -1,11 +1,12 @@
 import os
 from typing import List, Type
-import json;
+import json
 import xlsxwriter
 from datetime import datetime, time
 from datetime import timedelta
 from dateutil.relativedelta import relativedelta
 from core import ReportLayer
+from dynavapy.Calculations import CalculateAvailability
 from tools import SergelExportRow, SergelRow, pad_value, PadConfLetter, CallPriceCalcType, clear_area_code, \
     ScheduleRow, AvailabilitySummary, ShiftPersonDates, WorkingShift, EventRec
 from core import ConfigurationError
@@ -730,7 +731,7 @@ class AceDebitingReport(ReportLayer):
         super().__init__(name)
         self.output_path = None
         self.promis_data = None
-        self.parameters = [{'name': 'period', 'type': 'select', 'data': self.generate_months()}]
+        self.parameters = []
 
     def setup(self, calculations, config):
         super().setup(calculations, config)
@@ -763,48 +764,26 @@ class AceDebitingReport(ReportLayer):
         params = kwargs
         try:
             try:
-                # Period provided, format it to start and end dates
-                period = params['period']
-
-                # Ensure the period is exactly 8 characters long for YYYYMMDD format
-                if len(period) != 8:
-                    raise ValueError("Invalid period format. Expected format is 'YYYYMMDD'.")
-
-                year = int(period[0:4])
-                month = int(period[4:6])
-                day = int(period[6:8])
-
-                # Generate start and end times for the specific day
-                start_date = datetime(year, month, day, 0, 0, 0).strftime("%Y-%m-%d %H:%M:%S")
-                end_date = datetime(year, month, day, 23, 59, 59).strftime("%Y-%m-%d %H:%M:%S")
-
-                # Use start_date and end_date for further processing
-                params['start_date'] = start_date
-                params['end_date'] = end_date
-
-                logging.info(f"Processing AceDebitingReport for period {period} from {start_date} to {end_date}")
-
                 sergel_exp_conf = self.calculations[1]
                 print(type(sergel_exp_conf))
                 # "Calculations": "Name": "Dynava_SE","Class": "AceDebitingSergel"
-                sergel_export_rows = sergel_exp_conf.generate_sergel_export(start=params['start_date'], end=params['end_date'], **params)
-                logging.info(f"Antal poster från tabell: [SergelExport]: {len(sergel_export_rows)} st")
-
+                params['top'] = 1
+                sergel_export_rows = sergel_exp_conf.generate_sergel_export(**params)
+                logging.info("Antal poster från tabell: [SergelExport] %s st", str(len(sergel_export_rows)))
                 if len(sergel_export_rows) == 1:
                     row = sergel_export_rows[0]
                     expRow = SergelExportRow()
                     expRow.xId = row[0]
-                    expRow.xCreated = start_date
-                    expRow.xModified = end_date
+                    expRow.xCreated = row[1]
+                    expRow.xModified = row[2]
                     expRow.Last_exp_file_seqNr = row[3]
                     expRow.Last_exp_rec_seqNr = row[4]
                     expRow.Last_row_id = row[5]
-                    logging.info(f"expRow.Last_row_id set to: {expRow.Last_row_id}")
                 elif len(sergel_export_rows) == 0:
                     expRow = SergelExportRow()
                     expRow.xId = 101
-                    expRow.xCreated = start_date
-                    expRow.xModified = end_date
+                    expRow.xCreated = "'2023-09-01 00:00:00.001'"
+                    expRow.xModified = "'2023-09-01 00:00:00.001'"
                     expRow.Last_exp_file_seqNr = self.promis_data['SergelExpFirstRec']['fileSeq']  # 1928
                     expRow.Last_exp_rec_seqNr = self.promis_data['SergelExpFirstRec']['seqNo']  # 1952136
                     expRow.Last_row_id = self.promis_data['SergelExpFirstRec']['rowID']  # 1946971
@@ -819,6 +798,16 @@ class AceDebitingReport(ReportLayer):
             max_error_recs = self.promis_data['MaxErrors']
             error_recs = 0
             file1 = None
+
+            # add release_types
+            relTypes = []
+            rr = {"release_type": "piqSameErrand", "feedback": None}
+            relTypes.append(rr)
+            rr = {"release_type": "piqNewErrand", "feedback": None}
+            relTypes.append(rr)
+
+            params['release_types'] = relTypes
+
             # data = self.calculations[0].generate_data(**params)
             ace_deb = self.calculations[0]  # "Calculations": "Name": "CGINTERFACE_EXT","Class": "AceDebitingSergel"
             data = ace_deb.generate_data(start=params['start_date'], end=params['end_date'], **params)

@@ -230,6 +230,22 @@ class MockCalculation(CalculationLayer):
     def generate_data(self, **kwargs):
         return list(self.dbs.values())[0].select('select * from test')
 
+class MockAvailability(CalculationLayer):
+    def __init__(self, name):
+        super().__init__(name)
+
+    def setup(self, dbs, config):
+        self.dbs[config['DBName']] = dbs[config['DBName']]
+
+    def generate_data(self, **kwargs):
+        sql_result_list = ["'ADHE01','2024-03-06 08:31:19.000','2024-03-06 08:31:54.000','onCall','predef3','35','10','55','2024-03-06'"]
+        return sql_result_list
+
+    def generate_schedule_data(self, **kwargs):
+        sql_result_list = [(0, None, 'Adrian', 'Hellström', 'ADHE01', '0212226096', '5502', 'Shift', 'Shift', 'Skift', datetime(2024, 3, 8, 8, 30), datetime(2024, 3, 8, 10, 15), 'Norrköping', datetime(2024, 3, 11, 18, 30, 56, 203000), 'Ordinarie', None)]
+
+        return sql_result_list
+
 
 class ReportLayer:
     def __init__(self, name):

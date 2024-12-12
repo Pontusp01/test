@@ -81,54 +81,66 @@
     ],
     "Calculations": [
         {
-            "Name": "MockCalc",
-            "Module": "core",
-            "Class": "MockCalculation",
-            "DBName": "MockDB"
+             "Name": "Mock_SNAPS",
+             "Module": "core",
+             "Class": "MockAvailability",
+             "DBName": "MockDB"
+         },
+        {
+             "Name": "Mock_CGINTERFACE_EXT",
+             "Module": "core",
+             "Class": "MockAvailability",
+             "DBName": "MockDB"
+         },
+        {
+             "Name": "MockCalc",
+             "Module": "core",
+             "Class": "MockCalculation",
+             "DBName": "MockDB"
          },
          {
-            "Name": "Aggregated",
-            "Module": "dblayer",
-            "Class": "AggregatedData",
-            "DBName": "AggregateDataPoolTest"
+             "Name": "Aggregated",
+             "Module": "dblayer",
+             "Class": "AggregatedData",
+             "DBName": "AggregateDataPoolTest"
          },
          {
-            "Name": "ebs_cdr",
-            "Module": "dblayer",
-            "Class": "EBS_CDR",
-            "DBName": "EBS_CDRPoolTest"
+             "Name": "ebs_cdr",
+             "Module": "dblayer",
+             "Class": "EBS_CDR",
+             "DBName": "EBS_CDRPoolTest"
          },
          {
-            "Name": "AceDebiteringCG",
-            "Module": "dblayer",
-            "Class": "AceDebitingSergel",
-            "DBName": "CGINTERFACE_EXT",
-            "Test": false
+             "Name": "AceDebiteringCG",
+             "Module": "dblayer",
+             "Class": "AceDebitingSergel",
+             "DBName": "CGINTERFACE_EXT",
+             "Test": false
          },
          {
-            "Name": "Dynava_SE",
-            "Module": "dblayer",
-            "Class": "AceDebitingSergel",
-            "DBName": "Dynava_SE"
+             "Name": "Dynava_SE",
+             "Module": "dblayer",
+             "Class": "AceDebitingSergel",
+             "DBName": "Dynava_SE"
          },
          {
-            "Name": "CalloutsCG",
-            "Module": "dblayer",
+             "Name": "CalloutsCG",
+             "Module": "dblayer",
              "Class": "CalloutsCalculation",
              "DBName": "CGINTERFACE_EXT"
          },
          {
-            "Name": "AvailabilityCG",
-            "Module": "dblayer",
-            "Class": "Availability",
-            "DBName": "CGINTERFACE_EXT",
-            "Test": true
+             "Name": "AvailabilityCG",
+             "Module": "dblayer",
+             "Class": "Availability",
+             "DBName": "CGINTERFACE_EXT",
+             "Test": true
          },
          {
-            "Name": "SNAPS",
-            "Module": "dblayer",
-            "Class": "Availability",
-            "DBName": "SNAPS"
+             "Module": "dblayer",
+             "Class": "Availability",
+             "Name": "SNAPS",
+             "DBName": "SNAPS"
          }
      ],
      "Reports": [
@@ -209,6 +221,15 @@
              "CalculationNames": "AvailabilityCG,SNAPS",
              "OutputPath": "reports",
              "ConfigFile": "conf/availability.json"
+         },
+         {
+             "Module": "reports",
+             "Class": "SergelStatisticsReport",
+             "Name": "SergelStatistics",
+             "CalculationNames": "Dynava_SE",
+             "OutputPath": "reports",
+             "OutputFile": "statistics.txt"
          }
+
      ]
 }

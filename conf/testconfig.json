@@ -1,6 +1,6 @@
 {
     "Application": {
-        "Class": "WebApplication",
+        "Class": "Application",
         "Report": "To console",
         "DebugLevel": "DEBUG",
         "Logfile": "log/logfile.txt",

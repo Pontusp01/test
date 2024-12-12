@@ -165,9 +165,7 @@ class AceDebitingSergel(CalculationLayer):
         cred = None
         group_by = None
         sergel_exp_row = SergelExportRow()
-
-        logging.info(f"Generating data with parameters: start={start}, end={end}")
-        
+        release_type_list = []
 
         for key, value in kwargs.items():
             if key == 'start_date':
@@ -186,6 +184,8 @@ class AceDebitingSergel(CalculationLayer):
                 group_by = value
             elif key == 'sergelExport':
                 sergel_exp_row = value
+            elif key == 'release_types':
+                release_type_list = value
 
         where = ""
         sql = ""
@@ -301,6 +301,28 @@ class AceDebitingSergel(CalculationLayer):
         sql += "((contact.release_type ='systemDrop') and "
         sql += "(contact.feedback ='deletedBySystem') and "
         sql += "(contact.target_domain is null))"
+
+        for r in release_type_list:
+            sql += " or "
+            sql += "("
+            sql = sql + "(contact.release_type = '" + r['release_type'] + "')"
+            if 'target_domain' in r:
+                sql = sql + " and (contact.target_domain"
+                if r['target_domain'] is not None:
+                    sql = sql + " = '" + r['target_domain'] + "'"
+                else:
+                    sql += " is null"
+                sql += ")"
+            if 'feedback' in r:
+                sql = sql + " and (contact.feedback"
+                if r['feedback'] is not None:
+                    sql = sql + " = '" + r['feedback'] + "'"
+                else:
+                    sql += " is null"
+                sql += ")"
+
+            sql += ")"
+
         sql += ")"
         sql += ")"
         sql += ") "
@@ -345,15 +367,34 @@ class AceDebitingSergel(CalculationLayer):
         where = ""
         sql = ""
 
-        sql = "select top (1) xID,"
-        sql += "xCreated,"
-        sql += "xModified,"
-        sql += "LastFileSeqNr,"
-        sql += "LastRecSeqNr,"
-        sql += "LastRowID "
-        sql += "from "
-        sql += "[Dynava_SE].[dbo].[SergelExport] "
-        sql += "order by xID DESC"
+        params = kwargs
+        if 'top' in params:
+            sql = "select top (" + str(params['top']) + ") "
+            sql += "xID,"
+            sql += "xCreated,"
+            sql += "xModified,"
+            sql += "LastFileSeqNr,"
+            sql += "LastRecSeqNr,"
+            sql += "LastRowID "
+            sql += "from "
+            sql += "[Dynava_SE].[dbo].[SergelExport] "
+            sql += "order by xID DESC"
+        else:
+            sql = "select "
+            sql += "xID,"
+            sql += "xCreated,"
+            sql += "LastFileSeqNr,"
+            sql += "LastRecSeqNr,"
+            sql += "LastRowID,"
+            sql += "SelectedRecs,"
+            sql += "ImportedRecs,"
+            sql += "ExportedRecs,"
+            sql += "ErrorRecs,"
+            sql += "AnoIsNull,"
+            sql += "AddedSettleNo "
+            sql += "from "
+            sql += "[Dynava_SE].[dbo].[SergelExport] "
+            sql += "order by xID DESC"
 
         # return list(self.dbs.values())[0].select(sql) # old code
         db_conn_name = self.name  # "Name": "CGINTERFACE_EXT" # just for test
@@ -404,7 +445,7 @@ class AceDebitingSergel(CalculationLayer):
         s1 = now.strftime("%Y-%m-%d %H:%M:%S")
 
 
-        xCreated_date_time = start_date #xCreated_date_time = now.strftime("%Y-%m-%d %H:%M:%S")  # "'2023-09-01 00:00:00.001'"
+        xCreated_date_time = now.strftime("%Y-%m-%d %H:%M:%S")  # "'2023-09-01 00:00:00.001'"
 
         sql = "insert into [Dynava_SE].[dbo].[SergelExport] ("
         sql += "xID,"
@@ -956,3 +997,162 @@ class Availability(CalculationLayer):
             raise Exception(e) 
 
         return sql_result_list
+
+
+class Availability(CalculationLayer):
+
+    def __init__(self, name):
+        super().__init__(name)
+        self.data_base_CGINTERFACE_EXT = None
+        self.data_base_SNAPS = None
+        self.test = False
+        self.test_now = None
+
+    def setup(self, all_dbs, calc_config):
+        db_name = calc_config['DBName']  # "DBName": "CGINTERFACE_EXT"
+        db_CGINTERFACE_EXT = all_dbs[db_name]  # Database {name CGINTERFACE_EXT}
+        # self.dbs[calc_config['DBName']] = all_dbs[calc_config['DBName']]
+        self.dbs[db_name] = db_CGINTERFACE_EXT
+        self.data_base_CGINTERFACE_EXT = db_CGINTERFACE_EXT
+        db_SNAPS = all_dbs["SNAPS"]
+        self.data_base_SNAPS = db_SNAPS
+        if "Test" in calc_config:
+            self.test = calc_config['Test']
+            if "TestNow" in calc_config:
+                self.test_now = datetime.strptime(calc_config['TestNow'], '%Y-%m-%d %H:%M:%S')
+
+    def generate_data(self, **kwargs):
+        start_date = None
+        end_date = None
+        user_id = None
+        for key, value in kwargs.items():
+            if key == 'start_date_time':
+                start_date_time = value
+            elif key == 'end_date_time':
+                end_date_time = value
+            elif key == 'userid':
+                user_id = value
+
+        begin_selection_date_time = start_date_time # "'2024-03-04 00:00:00.000'"
+        end_selection_date_time = end_date_time # "'2024-03-05 23:59:59.000'"
+        # user_id = "'ADHE01'"
+        # class datetime.timedelta(days=10, seconds=40, microseconds=10, milliseconds=60, minutes=10, hours=4, weeks=8)
+
+        sql = "select upper(cast(agent_name as varchar(6))) as UserId,"
+        sql += "start_time as Starttime,"
+        sql += "stop_time as Endtime,"
+        sql += "Agent_status,"
+        sql += "Custom_worklevel_name as CustomWorklevelName,"
+        sql += "DATEDIFF(ss, start_time, stop_time) as ht,"
+        sql += "case when ast.contact_id is not null and "
+        sql += "c.ringing_time is not null and c.contact_established_time is not null "
+        sql += "then DATEDIFF(ss, c.ringing_time, c.contact_established_time) else 0 end as rt,"
+        sql += "case when agent_status = 'onCall' then 55 "
+        sql += "when agent_status = 'wrapup' then 88 "
+        sql += "when agent_status = 'paused' then 51 "
+        sql += "when agent_status = 'ready' then "
+        sql += "case when custom_worklevel_name = 'lunch' then 99 else 52 end end as cp,"
+        sql += "convert(varchar, start_time, 23) as Datum "
+        sql += "from "
+        sql += "cg_hist_agent_status as ast left outer join cg_hist_contact as c on ast.contact_id = c.contact_id "
+        sql += "where "
+        sql += "start_time >= '" + begin_selection_date_time + "' and "
+        sql += "start_time < '" + end_selection_date_time + "' "
+        if user_id is not None:
+            sql += "and agent_name in (" + user_id + ") "
+        sql += "order by start_time"
+
+        mssql_facade = list(self.dbs.values())[0]  # just for test
+        db_conn_name = self.name  # "Name": "CGINTERFACE_EXT" # just for test
+        mssql_facadeII = self.data_base_CGINTERFACE_EXT
+        # return list(self.dbs.values())[0].select(sql) # old code
+        try:
+            sql_list_result = mssql_facadeII.select(sql)
+        except Exception as e:
+            # logging.critical("Select Sergel export records failed! SQL: " + sql, exc_info=True)
+            # sql_list_result = None
+            # raise Exception("Select Sergel export records failed! SQL: " + sql, e.args)
+            raise Exception(e)
+
+        return sql_list_result
+
+    def generate_schedule_data(self, **kwargs):
+        sql_result_list = []
+        start_date = None
+        end_date = None
+        user_id = None
+        for key, value in kwargs.items():
+            if key == 'start_date_time':
+                start_date_time = value
+            elif key == 'end_date_time':
+                end_date_time = value
+            elif key == 'userid':
+                user_id = value
+
+        begin_selection_date_time = start_date_time # "'2024-03-04 00:00:00.001'"
+        end_selection_date_time = end_date_time # "'2024-03-05 23:59:59.999'"
+        # user_id = "'ADHE01'"
+
+        sql = "select ID,"
+        sql += "DWgroup,"
+        sql += "Firstname,"
+        sql += "Lastname,"
+        sql += "UserId,"
+        sql += "Social_Security_No,"
+        sql += "Supervisor,"
+        sql += "[Type] as OrigType,"
+        sql += "[Type],"
+        sql += "[Event],"
+        sql += "Starttime,"
+        sql += "Endtime,"
+        sql += "Org,"
+        sql += "Inserted,"
+        sql += "[Name],"
+        sql += "Loneart"
+        sql += "from Sal_ShiftviewII "
+        sql += "where "
+        sql += "starttime >= '" + begin_selection_date_time + "' and "
+        sql += "starttime < '" + end_selection_date_time + "' "
+        if(user_id is not None):
+            sql += "and Userid in (" + user_id + ") "
+        sql += "and OrigType not in ('Kval OB', 'Enkel OB') "
+        sql += "and Detailedtype not in ('Skriftlig NRI','Kompetensutv') "
+        sql += "order by "
+        sql += "Userid,starttime, Type"
+
+        sql = "select 0 as ID,"
+        sql += "DWgroup,"
+        sql += "Firstname,"
+        sql += "Lastname,"
+        sql += "UserId,"
+        sql += "Social_Security_No,"
+        sql += "Supervisor,"
+        sql += "[Type] as OrigType,"
+        sql += "[Type],"
+        sql += "Detailedtype as Event,"
+        sql += "Starttime,"
+        sql += "Endtime,"
+        sql += "Org,"
+        sql += "Inserted,"
+        sql += "[Name],"
+        sql += "Loneart "
+        sql += "from Sal_Shiftview "
+        sql += "where "
+        sql += "starttime >= '" + begin_selection_date_time + "' and "
+        sql += "starttime < '" + end_selection_date_time + "' "
+        if(user_id is not None):
+            sql += "and Userid in (" + user_id + ") "
+        sql += "and Type not in ('Kval OB', 'Enkel OB') "
+        sql += "and Detailedtype not in ('Skriftlig NRI','Kompetensutv') "
+        sql += "order by "
+        sql += "Userid,starttime,Type"
+
+        db_conn_name = self.name  # "Name": "CGINTERFACE_EXT" # just for test
+        mssql_facadeII = self.data_base_SNAPS  # "Name": "SNAPS"
+        try:
+            sql_result_list = mssql_facadeII.select(sql)
+        except Exception as e:
+            raise Exception(e)
+
+        return sql_result_list
+
