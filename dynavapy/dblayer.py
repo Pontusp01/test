@@ -156,9 +156,9 @@ class AceDebitingSergel(CalculationLayer):
             if "TestNow" in calc_config:
                 self.test_now = datetime.strptime(calc_config['TestNow'], '%Y-%m-%d %H:%M:%S')
 
-    def generate_data(self, start = None, end = None, **kwargs):
-        start_date = start
-        end_date = end
+    def generate_data(self, **kwargs):
+        start_date = None
+        end_date = None
         tariff_class = None
         operator_id = None
         deb = None
@@ -195,8 +195,7 @@ class AceDebitingSergel(CalculationLayer):
         # end_selection_date_time = "'2023-09-02 23:59:59.999'"
 
         # class datetime.timedelta(days=10, seconds=40, microseconds=10, milliseconds=60, minutes=10, hours=4, weeks=8)
-        bool_test = False
-        if bool_test != False:
+        if self.test:
             logging.info("Running in test mode")
             if self.test_now:
                 now = self.test_now
@@ -214,20 +213,19 @@ class AceDebitingSergel(CalculationLayer):
                 except Exception as ex:
                     raise ex
         else:
-            now = start
+            now = datetime.now()
             # beginDate = now + timedelta(days=-7)  # (days=-136)  # (days=-7) # 14/1 -> 31/8 = 136
-            endDate = end  # (days=-130, hours=-2)  #
+            endDate = now + timedelta(hours=-2)  # (days=-130, hours=-2)  #
         # s1 = beginDate.strftime("%Y-%m-%d %H:%M:%S")
         # print("Begin date:", s1)
-        s1 = endDate
+        s1 = endDate.strftime("%Y-%m-%d %H:%M:%S")
         # print("End date:", s1)
 
         sql = "select count(*) as antal FROM [CGINTERFACE_EXT].[dbo].[cg_hist_contact]"
 
         last_selection_row_id = sergel_exp_row.Last_row_id  # 1946971
         # begin_selection_date_time = beginDate.strftime("%Y-%m-%d %H:%M:%S")  # "'2023-09-01 00:00:00.001'"
-        end_selection_date_time = end  # "'2023-09-02 23:59:59.999'"
-        start_selection_date_time = start
+        end_selection_date_time = endDate.strftime("%Y-%m-%d %H:%M:%S")  # "'2023-09-02 23:59:59.999'"
         # begin_selection_date_time = "2023-09-01 00:00:00.001"
         # end_selection_date_time = "2023-09-02 23:59:59.999"
 
@@ -279,8 +277,7 @@ class AceDebitingSergel(CalculationLayer):
         sql += "contact.row_id > " + str(last_selection_row_id) + " and "
         # sql += "contact.row_id in (1946972,1946973,1946975,1946977) and "
         # sql += "contact.create_time > '" + begin_selection_date_time + "' and "
-        sql += "contact.create_time >= '" + start_selection_date_time + "' AND "
-        sql += "contact.create_time < '" + end_selection_date_time + "' AND "
+        sql += "contact.create_time < '" + end_selection_date_time + "' and "
         sql += "contact.close_time is not null and "
         sql += "("
         sql += "("
@@ -344,7 +341,6 @@ class AceDebitingSergel(CalculationLayer):
         mssql_facadeII = self.data_base_ace
         # return list(self.dbs.values())[0].select(sql) # old code
         try:
-            logging.info(f"Executing SQL query: {sql}")
             sql_list_result = mssql_facadeII.select(sql)
         except Exception as e:
             # logging.critical("Select Sergel export records failed! SQL: " + sql, exc_info=True)
@@ -443,8 +439,6 @@ class AceDebitingSergel(CalculationLayer):
 
         now = datetime.now()
         s1 = now.strftime("%Y-%m-%d %H:%M:%S")
-
-
         xCreated_date_time = now.strftime("%Y-%m-%d %H:%M:%S")  # "'2023-09-01 00:00:00.001'"
 
         sql = "insert into [Dynava_SE].[dbo].[SergelExport] ("
@@ -484,6 +478,7 @@ class AceDebitingSergel(CalculationLayer):
             result = -1
 
         return result
+
 
 class CalloutsCalculation(CalculationLayer):
 
