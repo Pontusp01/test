@@ -230,6 +230,7 @@ class MockCalculation(CalculationLayer):
     def generate_data(self, **kwargs):
         return list(self.dbs.values())[0].select('select * from test')
 
+
 class MockAvailability(CalculationLayer):
     def __init__(self, name):
         super().__init__(name)
@@ -238,11 +239,14 @@ class MockAvailability(CalculationLayer):
         self.dbs[config['DBName']] = dbs[config['DBName']]
 
     def generate_data(self, **kwargs):
-        sql_result_list = ["'ADHE01','2024-03-06 08:31:19.000','2024-03-06 08:31:54.000','onCall','predef3','35','10','55','2024-03-06'"]
+        sql_result_list = [
+            "'ADHE01','2024-03-06 08:31:19.000','2024-03-06 08:31:54.000','onCall','predef3','35','10','55','2024-03-06'"]
         return sql_result_list
 
     def generate_schedule_data(self, **kwargs):
-        sql_result_list = [(0, None, 'Adrian', 'Hellström', 'ADHE01', '0212226096', '5502', 'Shift', 'Shift', 'Skift', datetime(2024, 3, 8, 8, 30), datetime(2024, 3, 8, 10, 15), 'Norrköping', datetime(2024, 3, 11, 18, 30, 56, 203000), 'Ordinarie', None)]
+        sql_result_list = [(0, None, 'Adrian', 'Hellström', 'ADHE01', '0212226096', '5502', 'Shift', 'Shift', 'Skift',
+                            datetime(2024, 3, 8, 8, 30), datetime(2024, 3, 8, 10, 15), 'Norrköping',
+                            datetime(2024, 3, 11, 18, 30, 56, 203000), 'Ordinarie', None)]
 
         return sql_result_list
 
@@ -259,7 +263,7 @@ class ReportLayer:
         a = config['CalculationNames'].split(",")
         for elem in a:
             self.calculations.append(calculations[elem])
-            
+
         if 'ConfigFile' in config:
             config_file_path = config['ConfigFile']
             # Lägg till en utskrift för att visa filens fullständiga sökväg
@@ -287,21 +291,21 @@ class ReportLayer:
                     current = p
 
         return current
-    
+
     def generate_months(self, includeMonth=True):
         arr = []
         d = datetime.today()
         if not includeMonth:
-        # Previous month
+            # Previous month
             first_day_prev_month = (d.replace(day=1) - timedelta(days=1)).replace(day=1)
             last_day_prev_month = d.replace(day=1) - timedelta(days=1)
             arr.append(f"{first_day_prev_month.strftime('%Y%m%d')}-{last_day_prev_month.strftime('%Y%m%d')}")
-            
+
             # Month before the previous month
             first_day_two_months_ago = (first_day_prev_month.replace(day=1) - timedelta(days=1)).replace(day=1)
             last_day_two_months_ago = first_day_prev_month.replace(day=1) - timedelta(days=1)
             arr.append(f"{first_day_two_months_ago.strftime('%Y%m%d')}-{last_day_two_months_ago.strftime('%Y%m%d')}")
-            
+
             # Add daily options for current, previous, and two months ago
             total_days = d.day + last_day_prev_month.day + last_day_two_months_ago.day
             for i in range(total_days):
@@ -315,6 +319,7 @@ class ReportLayer:
                 if period not in arr:
                     arr.append(period)
         return arr
+
 
 class Application:
     def __init__(self):
@@ -614,6 +619,8 @@ class WebApplication(Application):
             self.web_handler_class = getattr(m, a['WebhandlerClass'])
         if a.get('WebRoot'):
             self.web_root = os.getcwd() + "/" + a['WebRoot']
+        if a.get('WebHost'):
+            self.http_host = a['WebHost']
         if a.get('WebPort'):
             self.http_port = a['WebPort']
 

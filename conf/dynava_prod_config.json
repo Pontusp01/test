@@ -8,7 +8,9 @@
         "OutputPath": "reports",
         "WebhandlerModule":"dynavawh",
         "WebhandlerClass": "DynavaWebHandler",
-        "WebRoot": "web"
+        "WebRoot": "web",
+        "WebHost": "127.0.0.1",
+        "WebPort": 8080
     },
     "Databases" : [
         {
@@ -137,9 +139,9 @@
              "Test": true
          },
          {
+             "Name": "SNAPS",
              "Module": "dblayer",
              "Class": "Availability",
-             "Name": "SNAPS",
              "DBName": "SNAPS"
          }
      ],

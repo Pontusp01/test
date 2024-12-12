@@ -810,7 +810,7 @@ class AceDebitingReport(ReportLayer):
 
             # data = self.calculations[0].generate_data(**params)
             ace_deb = self.calculations[0]  # "Calculations": "Name": "CGINTERFACE_EXT","Class": "AceDebitingSergel"
-            data = ace_deb.generate_data(start=params['start_date'], end=params['end_date'], **params)
+            data = ace_deb.generate_data(**params)
             logging.info(f"Retrieved {len(data)} rows from generate_data")
             sergel_rows: list[Type[SergelRow]] = []
             selected_recs = len(data)
