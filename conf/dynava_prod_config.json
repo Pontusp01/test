@@ -1,236 +1,235 @@
 {
     "Application": {
-        "Class": "Application",
-        "Report": "To console",
-        "DebugLevel": "DEBUG",
-        "Logfile": "",
-        "Rotation": "",
-        "OutputPath": "reports",
-        "WebhandlerModule":"dynavawh",
-        "WebhandlerClass": "DynavaWebHandler",
-        "WebRoot": "web",
-        "WebHost": "127.0.0.1",
-        "WebPort": 8080
+      "Class": "Application",
+      "Report": "To console",
+      "DebugLevel": "DEBUG",
+      "Logfile": "",
+      "Rotation": "",
+      "OutputPath": "reports",
+      "WebhandlerModule":"dynavawh",
+      "WebhandlerClass": "DynavaWebHandler",
+      "WebRoot": "web",
+      "WebHost": "127.0.0.1",
+      "WebPort": 8080
     },
     "Databases" : [
         {
-            "Module": "core",
-            "Class": "MockDBFacade",
-            "Host": "Host",
-            "User": "User",
-            "Password": "Password",
-            "Database": "Database",
-            "Name": "MockDB"
+          "Name": "MockDB",
+          "Module": "core",
+          "Class": "MockDBFacade",
+          "Host": "Host",
+          "User": "User",
+          "Password": "Password",
+          "Database": "Database"
         },
         {
-            "Module": "dblayer",
-            "Class": "AggregateMockDB",
-            "Host": "Host",
-            "User": "User",
-            "Password": "Password",
-            "Database": "Database",
-            "Name": "AggregateMockDB"
+          "Name": "AggregateMockDB",
+          "Module": "dblayer",
+          "Class": "AggregateMockDB",
+          "Host": "Host",
+          "User": "User",
+          "Password": "Password",
+          "Database": "Database"
         },
         {
-            "Module": "core",
-            "Class": "MySQLPoolFacade",
-            "Host": "10.80.13.4",
-            "User": "mark",
-            "Password": "L@73x6_4M@rk",
-            "Database": "aggregated_data",
-            "Name": "AggregateDataPoolTest"
+          "Name": "AggregateDataPoolTest",
+          "Module": "core",
+          "Class": "MySQLPoolFacade",
+          "Host": "10.80.13.4",
+          "User": "mark",
+          "Password": "L@73x6_4M@rk",
+          "Database": "aggregated_data"
         },
         {
-            "Module": "core",
-            "Class": "MySQLPoolFacade",
-            "Host": "10.80.13.4",
-            "User": "mark",
-            "Password": "L@73x6_4M@rk",
-            "Database": "ebs_cdr",
-            "Name": "EBS_CDRPoolTest"
+          "Name": "EBS_CDRPoolTest",
+          "Module": "core",
+          "Class": "MySQLPoolFacade",
+          "Host": "10.80.13.4",
+          "User": "mark",
+          "Password": "L@73x6_4M@rk",
+          "Database": "ebs_cdr"
         },
         {
-            "Module": "core",
-            "Class": "MSSQLFacade",
-            "Host": "db2.callguide.telia.com,1733",
-            "User": "dynavaHdiUser",
-            "Password": "$P27bskl23ow#QA8",
-            "Database": "CGINTERFACE_EXT",
-            "Name": "CGINTERFACE_EXT",
-            "Extra": "Encrypt=no"
+          "Name": "CGINTERFACE_EXT",
+          "Module": "core",
+          "Class": "MSSQLFacade",
+          "Host": "db2.callguide.telia.com,1733",
+          "User": "dynavaHdiUser",
+          "Password": "$P27bskl23ow#QA8",
+          "Database": "CGINTERFACE_EXT",
+          "Extra": "Encrypt=no"
         },
         {
-            "Module": "core",
-            "Class": "MSSQLFacade",
-            "Host": "HKIDB1202.eniro.fi",
-            "User": "dynava_se",
-            "Password": "IT_infra2022*",
-            "Database": "Dynava_SE",
-            "Name": "Dynava_SE",
-            "Extra": "Encrypt=no"
+          "Name": "Dynava_SE",
+          "Module": "core",
+          "Class": "MSSQLFacade",
+          "Host": "HKIDB1202.eniro.fi",
+          "User": "dynava_se",
+          "Password": "IT_infra2022*",
+          "Database": "Dynava_SE",
+          "Extra": "Encrypt=no"
         },
         {
-            "Module": "core",
-            "Class": "MSSQLFacade",
-            "Host": "HKIDB1202.eniro.fi",
-            "User": "cepro",
-            "Password": "kpr%3a4qKKb9g",
-            "Database": "SNAPS",
-            "Name": "SNAPS",
-            "Extra": "Encrypt=no"
+          "Name": "SNAPS",
+          "Module": "core",
+          "Class": "MSSQLFacade",
+          "Host": "HKIDB1202.eniro.fi",
+          "User": "cepro",
+          "Password": "kpr%3a4qKKb9g",
+          "Database": "SNAPS",
+          "Extra": "Encrypt=no"
         }
-
     ],
     "Calculations": [
         {
-             "Name": "Mock_SNAPS",
-             "Module": "core",
-             "Class": "MockAvailability",
-             "DBName": "MockDB"
+          "Name": "Mock_SNAPS",
+          "Module": "core",
+          "Class": "MockAvailability",
+          "DBName": "MockDB"
          },
         {
-             "Name": "Mock_CGINTERFACE_EXT",
-             "Module": "core",
-             "Class": "MockAvailability",
-             "DBName": "MockDB"
+          "Name": "Mock_CGINTERFACE_EXT",
+          "Module": "core",
+          "Class": "MockAvailability",
+          "DBName": "MockDB"
          },
         {
-             "Name": "MockCalc",
-             "Module": "core",
-             "Class": "MockCalculation",
-             "DBName": "MockDB"
+          "Name": "MockCalc",
+          "Module": "core",
+          "Class": "MockCalculation",
+          "DBName": "MockDB"
          },
          {
-             "Name": "Aggregated",
-             "Module": "dblayer",
-             "Class": "AggregatedData",
-             "DBName": "AggregateDataPoolTest"
+           "Name": "Aggregated",
+           "Module": "dblayer",
+           "Class": "AggregatedData",
+           "DBName": "AggregateDataPoolTest"
          },
          {
-             "Name": "ebs_cdr",
-             "Module": "dblayer",
-             "Class": "EBS_CDR",
-             "DBName": "EBS_CDRPoolTest"
+           "Name": "ebs_cdr",
+           "Module": "dblayer",
+           "Class": "EBS_CDR",
+           "DBName": "EBS_CDRPoolTest"
          },
          {
-             "Name": "AceDebiteringCG",
-             "Module": "dblayer",
-             "Class": "AceDebitingSergel",
-             "DBName": "CGINTERFACE_EXT",
-             "Test": false
+           "Name": "AceDebiteringCG",
+           "Module": "dblayer",
+           "Class": "AceDebitingSergel",
+           "DBName": "CGINTERFACE_EXT",
+           "Test": false
          },
          {
-             "Name": "Dynava_SE",
-             "Module": "dblayer",
-             "Class": "AceDebitingSergel",
-             "DBName": "Dynava_SE"
+           "Name": "Dynava_SE",
+           "Module": "dblayer",
+           "Class": "AceDebitingSergel",
+           "DBName": "Dynava_SE"
          },
          {
-             "Name": "CalloutsCG",
-             "Module": "dblayer",
-             "Class": "CalloutsCalculation",
-             "DBName": "CGINTERFACE_EXT"
+           "Name": "CalloutsCG",
+           "Module": "dblayer",
+           "Class": "CalloutsCalculation",
+           "DBName": "CGINTERFACE_EXT"
          },
          {
-             "Name": "AvailabilityCG",
-             "Module": "dblayer",
-             "Class": "Availability",
-             "DBName": "CGINTERFACE_EXT",
-             "Test": true
+           "Name": "AvailabilityCG",
+           "Module": "dblayer",
+           "Class": "Availability",
+           "DBName": "CGINTERFACE_EXT",
+           "Test": true
          },
          {
-             "Name": "SNAPS",
-             "Module": "dblayer",
-             "Class": "Availability",
-             "DBName": "SNAPS"
+           "Name": "SNAPS",
+           "Module": "dblayer",
+           "Class": "Availability",
+           "DBName": "SNAPS"
          }
      ],
      "Reports": [
          {
-            "Name": "To table",
-            "Module": "core",
-             "Class": "SimpleReportToConsole",
-             "CalculationNames": "MockCalc",
-             "Table": true,
-             "Width":30
+           "Name": "To table",
+           "Module": "core",
+           "Class": "SimpleReportToConsole",
+           "CalculationNames": "MockCalc",
+           "Table": true,
+           "Width":30
          },
          {
-            "Name": "To console",
-            "Module": "core",
-             "Class": "SimpleReportToConsole",
-             "CalculationNames": "MockCalc",
-             "Table": false
+           "Name": "To console",
+           "Module": "core",
+           "Class": "SimpleReportToConsole",
+           "CalculationNames": "MockCalc",
+           "Table": false
          },
          {
-            "Name": "TeleiSpec",
-            "Module": "reports",
-             "Class": "TeleiSpecReport",
-             "CalculationNames": "Aggregated",
-             "OutputPath": "reports",
-             "ConfigFile": "conf/teleispec.json"
+           "Name": "TeleiSpec",
+           "Module": "reports",
+           "Class": "TeleiSpecReport",
+           "CalculationNames": "Aggregated",
+           "OutputPath": "reports",
+           "ConfigFile": "conf/teleispec.json"
          },
          {
-            "Name": "Valitive",
-            "Module": "reports",
-             "Class": "ValitiveReport",
-             "CalculationNames": "Aggregated",
-             "OutputPath": "reports",
-             "ConfigFile": "conf/valitive.json"
+           "Name": "Valitive",
+           "Module": "reports",
+           "Class": "ValitiveReport",
+           "CalculationNames": "Aggregated",
+           "OutputPath": "reports",
+           "ConfigFile": "conf/valitive.json"
          },
          {
-            "Name": "TnorDiv",
-            "Module": "reports",
-             "Class": "TnorDivReport",
-             "CalculationNames": "Aggregated,ebs_cdr",
-             "OutputPath": "reports",
-             "ConfigFile": "conf/tnordiv.json"
+           "Name": "TnorDiv",
+           "Module": "reports",
+           "Class": "TnorDivReport",
+           "CalculationNames": "Aggregated,ebs_cdr",
+           "OutputPath": "reports",
+           "ConfigFile": "conf/tnordiv.json"
          },
          {
-            "Name": "SMSVol",
-            "Module": "reports",
-             "Class": "SmsVolReport",
-             "CalculationNames": "ebs_cdr",
-             "OutputPath": "reports"
+           "Name": "SMSVol",
+           "Module": "reports",
+           "Class": "SmsVolReport",
+           "CalculationNames": "ebs_cdr",
+           "OutputPath": "reports"
          },
          {
-            "Name": "Fakturering",
-            "Module": "reports",
-             "Class": "FaktureringReport",
-             "CalculationNames": "Aggregated",
-             "OutputPath": "reports",
-             "ConfigFile": "conf/fakturering.json"
+           "Name": "Fakturering",
+           "Module": "reports",
+           "Class": "FaktureringReport",
+           "CalculationNames": "Aggregated",
+           "OutputPath": "reports",
+           "ConfigFile": "conf/fakturering.json"
          },
          {
-             "Module": "reports",
-             "Class": "AceDebitingReport",
-             "Name": "AceDeb",
-             "CalculationNames": "AceDebiteringCG,Dynava_SE",
-             "OutputPath": "reports",
-             "ConfigFile": "conf/acedeb.json"
+           "Name": "AceDeb",
+           "Module": "reports",
+           "Class": "AceDebitingReport",
+           "CalculationNames": "AceDebiteringCG,Dynava_SE",
+           "OutputPath": "reports",
+           "ConfigFile": "conf/acedeb.json"
          },
          {
-             "Module": "reports",
-             "Class": "CalloutsReport",
-             "Name": "Callouts",
-             "CalculationNames": "CalloutsCG",
-             "OutputPath": "reports",
-             "ConfigFile": "conf/callouts.json"
+           "Name": "Callouts",
+           "Module": "reports",
+           "Class": "CalloutsReport",
+           "CalculationNames": "CalloutsCG",
+           "OutputPath": "reports",
+           "ConfigFile": "conf/callouts.json"
          },
          {
-             "Module": "reports",
-             "Class": "AvailabilityReport",
-             "Name": "Availability",
-             "CalculationNames": "AvailabilityCG,SNAPS",
-             "OutputPath": "reports",
-             "ConfigFile": "conf/availability.json"
+           "Name": "Availability",
+           "Module": "reports",
+           "Class": "AvailabilityReport",
+           "CalculationNames": "AvailabilityCG,SNAPS",
+           "OutputPath": "reports",
+           "ConfigFile": "conf/availability.json"
          },
          {
-             "Module": "reports",
-             "Class": "SergelStatisticsReport",
-             "Name": "SergelStatistics",
-             "CalculationNames": "Dynava_SE",
-             "OutputPath": "reports",
-             "OutputFile": "statistics.txt"
+           "Name": "SergelStatistics",
+           "Module": "reports",
+           "Class": "SergelStatisticsReport",
+           "CalculationNames": "Dynava_SE",
+           "OutputPath": "reports",
+           "OutputFile": "statistics.txt"
          }
 
      ]

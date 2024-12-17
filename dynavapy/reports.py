@@ -6,7 +6,7 @@ from datetime import datetime, time
 from datetime import timedelta
 from dateutil.relativedelta import relativedelta
 from core import ReportLayer
-from dynavapy.Calculations import CalculateAvailability
+#  from dynavapy.Calculations import CalculateAvailability
 from tools import SergelExportRow, SergelRow, pad_value, PadConfLetter, CallPriceCalcType, clear_area_code, \
     ScheduleRow, AvailabilitySummary, ShiftPersonDates, WorkingShift, EventRec
 from core import ConfigurationError
@@ -740,27 +740,6 @@ class AceDebitingReport(ReportLayer):
 
     def process(self, **kwargs):
 
-
-        # This is test code for pricelists dict
-        # logging.info(str(len(self.price_lists)) + " st prislista")
-        # vp_lists = self.price_lists[0]
-        # tariff_list = p_lists['TariffClass']
-        # for tariff, tariffs in tariff_list.items():
-        #     logging.info("Tariff class (key): " + tariff)
-        #     for price_cat, price in tariffs.items():
-        #         logging.info(
-        #             "Tariff class: " + tariff + " price category (key): " + price_cat + " = " + str(price) + " (value)")
-
-        # logging.info("Tariff class 118118, price type: " + CallPriceType.MANUAL.name)
-        # tariff = tariff_list['118118']
-        # test = CallPriceType.MANUAL.name.lower()
-        # price = tariff_list['118118'][CallPriceType.MANUAL.name.lower()]
-
-        # logging.info("Tariff class 118118, price type: " + test + " value: " + str(price))
-        # value = tariff_list['118118']
-        # logging.info("Tariff class 118118, price type: " + CallPriceType.MANUAL.name + " value: " + str(value))
-
-        # self.calculations[0] is dblayer.AceDebitingSergel
         params = kwargs
         try:
             try:
@@ -801,10 +780,14 @@ class AceDebitingReport(ReportLayer):
 
             # add release_types
             relTypes = []
-            rr = {"release_type": "piqSameErrand", "feedback": None}
-            relTypes.append(rr)
-            rr = {"release_type": "piqNewErrand", "feedback": None}
-            relTypes.append(rr)
+
+            if self.promis_data["IncludeSameErrand"]:
+                rr = {"release_type": "piqSameErrand"}
+                relTypes.append(rr)
+
+            if self.promis_data["IncludeNewErrand"]:
+                rr = {"release_type": "piqNewErrand"}
+                relTypes.append(rr)
 
             params['release_types'] = relTypes
 
@@ -837,7 +820,7 @@ class AceDebitingReport(ReportLayer):
                     s_row.Feedback = r[15]
                     s_row.Target_domain = r[16]
                     s_row.A_no = r[17]
-                    # s_row.B_no = r[18] in contructor  for having original B_no
+                    # s_row.B_no = r[18] in constructor  for having original B_no
                     s_row.C_no = r[19]
                     s_row.Operator_name = r[20]
                     if s_row.A_no is None:

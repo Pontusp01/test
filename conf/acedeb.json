@@ -13,7 +13,9 @@
            "text": "Ej fakt.",
            "article": 40986
        },
-      "MaxErrors": 10
+      "MaxErrors": 10,
+      "IncludeSameErrand" : false,
+      "IncludeNewErrand" : false
     }
   },
       "PriceLists" : [

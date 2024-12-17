@@ -133,7 +133,8 @@ class EBS_CDR(CalculationLayer):
             sql += " GROUP BY " + group_by
 
         return list(self.dbs.values())[0].select(sql)
-    
+
+
 class AceDebitingSergel(CalculationLayer):
 
     def __init__(self, name):
@@ -215,7 +216,7 @@ class AceDebitingSergel(CalculationLayer):
         else:
             now = datetime.now()
             # beginDate = now + timedelta(days=-7)  # (days=-136)  # (days=-7) # 14/1 -> 31/8 = 136
-            endDate = now + timedelta(hours=-2)  # (days=-130, hours=-2)  #
+            endDate = now + timedelta(hours=-3)  # (days=-130, hours=-2)  #
         # s1 = beginDate.strftime("%Y-%m-%d %H:%M:%S")
         # print("Begin date:", s1)
         s1 = endDate.strftime("%Y-%m-%d %H:%M:%S")
@@ -233,97 +234,132 @@ class AceDebitingSergel(CalculationLayer):
         #             begin_selection_date_time+", create time < "+end_selection_date_time)
         logging.info("Last RowId: " + str(last_selection_row_id) + ", create time < " + end_selection_date_time)
 
-        sql = "select contact.contact_id as call_tag,"
-        sql += "contact.row_id as row_id,"
+        # old SQL syntax
+        # sql = "select contact.contact_id as call_tag,"
+        # sql += "contact.row_id as row_id,"
+        # sql += "'A' as charged_part,"
+        # sql += "CONVERT(VARCHAR(8),contact.create_time,112) as call_date,"
+        # sql += "case when contact.entrance_escpoint like '118%' then replace(convert(varchar," \
+        #        "contact.contact_established_time,108),':','')"
+        # sql += "else replace(convert(varchar,contact.create_time,108),':','') end as call_start_time,"
+        # sql += "contact.create_time,"
+        # sql += "contact.contact_established_time,"
+        # sql += "contact.close_time,"
+        # sql += "case when contact.entrance_escpoint like '118%' then DATEDIFF(ss,contact.contact_established_time," \
+        #        "contact.close_time)"
+        # sql += "else DATEDIFF(ss,contact.create_time,contact.close_time) end as call_duration,"
+        # sql += "DATEDIFF(ss,contact.create_time,contact.close_time) as call_duration_long,"
+        # sql += "DATEDIFF(ss,contact.create_time,contact.contact_established_time) as durationdiff,"
+        # sql += "contact.entrance_escpoint,"
+        # sql += "contact.contact_source_type,"
+        # sql += "contact.release_type,"
+        # sql += "contact.errand_id,"
+        # sql += "contact.feedback,"
+        # sql += "contact.target_domain,"
+        # sql += "case when ivr_udata.udata_value is not null then ivr_udata.udata_value "
+        # sql += "else udata.udata_value end as a_no,"
+        # sql += "case when contact.entrance_escpoint like '118%' then contact.entrance_escpoint "
+        # sql += "when contact.entrance_escpoint like 'KS Teleinfo%' then contact.entrance_escpoint "
+        # sql += "when contact.entrance_escpoint like 'KS Ahhaaa%' then contact.entrance_escpoint "
+        # sql += "when contact.entrance_escpoint like 'KS 118118%' then contact.entrance_escpoint "
+        # sql += "else '90180' end as b_no,"
+        # sql += "NULL as c_no,"
+        # sql += "agent.agent_name as operator_name "
+        # sql += "from "
+        # sql += "[CGINTERFACE_EXT].[dbo].[cg_hist_contact] as contact "
+        # sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_agent_contact] as agent on "
+        # sql += "agent.contact_id=contact.contact_id and agent.agent_name=contact.destination_party "
+        # sql += "left join [CGINTERFACE_EXT].[dbo].[cg_hist_ivr_measuring_data] as ivr_data on "
+        # sql += "ivr_data.contact_id=contact.contact_id and ivr_data.point_id='192.30' "
+        # sql += "left join [CGINTERFACE_EXT].[dbo].[cg_hist_ivr_measuring_udata] as ivr_udata on "
+        # sql += "ivr_udata.uuid=ivr_data.uuid and ivr_udata.seq_no=2 "
+        # sql += "left join [CGINTERFACE_EXT].[dbo].[cg_hist_udata] as udata on "
+        # sql += "udata.contact_id=contact.contact_id and udata.udata_key='ivCustomerAddressSrv' "
+        # sql += "where "
+        # sql += "contact.row_id > " + str(last_selection_row_id) + " and "
+        # # sql += "contact.row_id in (1946972,1946973,1946975,1946977) and "
+        # # sql += "contact.create_time > '" + begin_selection_date_time + "' and "
+        # sql += "contact.create_time < '" + end_selection_date_time + "' and "
+        # sql += "contact.close_time is not null and "
+        # sql += "("
+        # sql += "("
+        # sql += "(contact.entrance_escpoint like '118%' or contact.entrance_escpoint like 'KS %') and "
+        # sql += "(contact.contact_established_time is not null) and "
+        # sql += "(contact.contact_source_type = 'ivr') and "
+        # sql += "(contact.release_type in ('release','transferedOutbound')) "
+        # sql += ") "
+        # sql += "or "
+        # sql += "("
+        # sql += "(contact.contact_source_type='callback') and "
+        # sql += "(contact.errand_id= '114') and "
+        # sql += "("
+        # sql += "((contact.release_type ='release') and "
+        # sql += "(contact.feedback ='endContact') and "
+        # sql += "(contact.target_domain='dynvackningcb')) "
+        # sql += "or "
+        # sql += "((contact.release_type ='systemDrop') and "
+        # sql += "(contact.feedback ='deletedBySystem') and "
+        # sql += "(contact.target_domain is null))"
+        # sql += ")"
+        # sql += ")"
+        # sql += ") "
+        # sql += "order by contact.row_id"
+
+        sReleaseT = ''
+        for r in release_type_list:
+            sReleaseT += ",'" + r['release_type'] + "'"
+
+        sql = "select c.contact_id as call_tag,"
+        sql += "c.row_id as row_id,"
         sql += "'A' as charged_part,"
-        sql += "CONVERT(VARCHAR(8),contact.create_time,112) as call_date,"
-        sql += "case when contact.entrance_escpoint like '118%' then replace(convert(varchar," \
-               "contact.contact_established_time,108),':','')"
-        sql += "else replace(convert(varchar,contact.create_time,108),':','') end as call_start_time,"
-        sql += "contact.create_time,"
-        sql += "contact.contact_established_time,"
-        sql += "contact.close_time,"
-        sql += "case when contact.entrance_escpoint like '118%' then DATEDIFF(ss,contact.contact_established_time," \
-               "contact.close_time)"
-        sql += "else DATEDIFF(ss,contact.create_time,contact.close_time) end as call_duration,"
-        sql += "DATEDIFF(ss,contact.create_time,contact.close_time) as call_duration_long,"
-        sql += "DATEDIFF(ss,contact.create_time,contact.contact_established_time) as durationdiff,"
-        sql += "contact.entrance_escpoint,"
-        sql += "contact.contact_source_type,"
-        sql += "contact.release_type,"
-        sql += "contact.errand_id,"
-        sql += "contact.feedback,"
-        sql += "contact.target_domain,"
-        sql += "case when ivr_udata.udata_value is not null then ivr_udata.udata_value "
-        sql += "else udata.udata_value end as a_no,"
-        sql += "case when contact.entrance_escpoint like '118%' then contact.entrance_escpoint "
-        sql += "when contact.entrance_escpoint like 'KS Teleinfo%' then contact.entrance_escpoint "
-        sql += "when contact.entrance_escpoint like 'KS Ahhaaa%' then contact.entrance_escpoint "
-        sql += "when contact.entrance_escpoint like 'KS 118118%' then contact.entrance_escpoint "
+        sql += "CONVERT(VARCHAR(8),c.create_time,112) as call_date,"
+        sql += "case when c.entrance_escpoint like '118%' then replace(convert(varchar,c.contact_established_time,108),':','') "
+        sql += "else replace(convert(varchar,c.create_time,108),':','') end as call_start_time,"
+        sql += "c.create_time,"
+        sql += "c.contact_established_time,"
+        sql += "c.close_time,"
+        sql += "case when c.entrance_escpoint like '118%' then DATEDIFF(ss,c.contact_established_time,c.close_time) "
+        sql += "else DATEDIFF(ss,c.create_time,c.close_time) end as call_duration,"
+        sql += "DATEDIFF(ss,c.create_time,c.close_time) as call_duration_long,"
+        sql += "DATEDIFF(ss,c.create_time,c.contact_established_time) as durationdiff,"
+        sql += "c.entrance_escpoint,"
+        sql += "c.contact_source_type,"
+        sql += "c.release_type,"
+        sql += "c.errand_id,"
+        sql += "c.feedback,"
+        sql += "c.target_domain,"
+        sql += "case when imu.udata_value is not null then imu.udata_value "
+        sql += "else u.udata_value end as a_no,"
+        sql += "case when c.entrance_escpoint like '118%' then c.entrance_escpoint "
+        sql += "when c.entrance_escpoint like 'KS Teleinfo%' then "
+        sql += "c.entrance_escpoint "
+        sql += "when c.entrance_escpoint like 'KS Ahhaaa%' then "
+        sql += "c.entrance_escpoint "
+        sql += "when c.entrance_escpoint like 'KS 118118%' then "
+        sql += "c.entrance_escpoint "
         sql += "else '90180' end as b_no,"
         sql += "NULL as c_no,"
-        sql += "agent.agent_name as operator_name "
+        sql += "ac.agent_name as operator_name "
         sql += "from "
-        sql += "[CGINTERFACE_EXT].[dbo].[cg_hist_contact] as contact "
-        sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_agent_contact] as agent on "
-        sql += "agent.contact_id=contact.contact_id and agent.agent_name=contact.destination_party "
-        sql += "left join [CGINTERFACE_EXT].[dbo].[cg_hist_ivr_measuring_data] as ivr_data on "
-        sql += "ivr_data.contact_id=contact.contact_id and ivr_data.point_id='192.30' "
-        sql += "left join [CGINTERFACE_EXT].[dbo].[cg_hist_ivr_measuring_udata] as ivr_udata on "
-        sql += "ivr_udata.uuid=ivr_data.uuid and ivr_udata.seq_no=2 "
-        sql += "left join [CGINTERFACE_EXT].[dbo].[cg_hist_udata] as udata on "
-        sql += "udata.contact_id=contact.contact_id and udata.udata_key='ivCustomerAddressSrv' "
+        sql += "[CGINTERFACE_EXT].[dbo].[cg_hist_contact] as c "
+        sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_agent_contact] as ac on ac.contact_id = c.contact_id  and ac.agent_name=c.destination_party "
+        sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_ivr_measuring_data] as imd on imd.contact_id = c.contact_id and imd.point_id='192.30' "
+        sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_ivr_measuring_udata] as imu on imu.uuid = imd.uuid and imu.seq_no=2 "
+        sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_udata] as u on u.contact_id = c.contact_id and u.udata_key='ivCustomerAddressSrv' "
         sql += "where "
-        sql += "contact.row_id > " + str(last_selection_row_id) + " and "
-        # sql += "contact.row_id in (1946972,1946973,1946975,1946977) and "
-        # sql += "contact.create_time > '" + begin_selection_date_time + "' and "
-        sql += "contact.create_time < '" + end_selection_date_time + "' and "
-        sql += "contact.close_time is not null and "
+        sql += "c.row_id > " + str(last_selection_row_id) + " and "
+        sql += "c.create_time < '" + end_selection_date_time + "' and "
+        sql += "c.close_time is not null and "
         sql += "("
-        sql += "("
-        sql += "(contact.entrance_escpoint like '118%' or contact.entrance_escpoint like 'KS %') and "
-        sql += "(contact.contact_established_time is not null) and "
-        sql += "(contact.contact_source_type = 'ivr') and "
-        sql += "(contact.release_type in ('release','transferedOutbound')) "
-        sql += ") "
+        sql += "(c.entrance_escpoint like '118%' and c.contact_source_type='ivr' and c.release_type in ('release','transferedOutbound'" + sReleaseT + ") and c.contact_established_time is not null)"
         sql += "or "
-        sql += "("
-        sql += "(contact.contact_source_type='callback') and "
-        sql += "(contact.errand_id= '114') and "
-        sql += "("
-        sql += "((contact.release_type ='release') and "
-        sql += "(contact.feedback ='endContact') and "
-        sql += "(contact.target_domain='dynvackningcb')) "
+        sql += "(c.entrance_escpoint like 'KS %' and c.contact_source_type='ivr' and c.release_type in ('release','transferedOutbound') and c.contact_established_time is not null) "
         sql += "or "
-        sql += "((contact.release_type ='systemDrop') and "
-        sql += "(contact.feedback ='deletedBySystem') and "
-        sql += "(contact.target_domain is null))"
-
-        for r in release_type_list:
-            sql += " or "
-            sql += "("
-            sql = sql + "(contact.release_type = '" + r['release_type'] + "')"
-            if 'target_domain' in r:
-                sql = sql + " and (contact.target_domain"
-                if r['target_domain'] is not None:
-                    sql = sql + " = '" + r['target_domain'] + "'"
-                else:
-                    sql += " is null"
-                sql += ")"
-            if 'feedback' in r:
-                sql = sql + " and (contact.feedback"
-                if r['feedback'] is not None:
-                    sql = sql + " = '" + r['feedback'] + "'"
-                else:
-                    sql += " is null"
-                sql += ")"
-
-            sql += ")"
-
-        sql += ")"
-        sql += ")"
+        sql += "(c.contact_source_type='callback' and c.errand_id= '114' and c.release_type ='release' and c.feedback ='endContact' and c.target_domain='dynvackningcb') "
+        sql += "or "
+        sql += "(c.contact_source_type='callback' and c.errand_id= '114' and c.release_type ='systemDrop' and c.feedback ='deletedBySystem' and c.target_domain is null) "
         sql += ") "
-        sql += "order by contact.row_id"
+        sql += "order by c.row_id "
 
         # just for testing MSSQL communication reason
         # sql = "select contact.contact_id as call_tag,"
@@ -499,7 +535,7 @@ class CalloutsCalculation(CalculationLayer):
 
         year = int(period[:4])
         month = int(period[4:])
-        
+
         # Första dagen i den angivna månaden
         start_date = datetime(year, month, 1)
         # Första dagen i nästa månad
@@ -541,7 +577,7 @@ class CalloutsCalculation(CalculationLayer):
 
         year = int(period[:4])
         month = int(period[4:])
-        
+
         start_date = datetime(year, month, 1)
         if month == 12:
             end_date = datetime(year + 1, 1, 1)
@@ -592,7 +628,7 @@ class CalloutsCalculation(CalculationLayer):
 
         year = int(period[:4])
         month = int(period[4:])
-        
+
         start_date = datetime(year, month, 1)
         if month == 12:
             end_date = datetime(year + 1, 1, 1)
@@ -635,7 +671,7 @@ class CalloutsCalculation(CalculationLayer):
 
         year = int(period[:4])
         month = int(period[4:])
-        
+
         start_date = datetime(year, month, 1)
         if month == 12:
             end_date = datetime(year + 1, 1, 1)
@@ -675,7 +711,7 @@ class CalloutsCalculation(CalculationLayer):
 
         year = int(period[:4])
         month = int(period[4:])
-        
+
         start_date = datetime(year, month, 1)
         if month == 12:
             end_date = datetime(year + 1, 1, 1)
@@ -716,7 +752,8 @@ class CalloutsCalculation(CalculationLayer):
             raise Exception(e)
 
         return sql_result_list
-    
+
+
 class Availability(CalculationLayer):
 
     def __init__(self, name):
@@ -751,8 +788,8 @@ class Availability(CalculationLayer):
             elif key == 'userid':
                 user_id = value
 
-        begin_selection_date_time = start_date_time # "'2024-03-04 00:00:00.000'"
-        end_selection_date_time = end_date_time # "'2024-03-05 23:59:59.000'"
+        begin_selection_date_time = start_date_time  # "'2024-03-04 00:00:00.000'"
+        end_selection_date_time = end_date_time  # "'2024-03-05 23:59:59.000'"
         # user_id = "'ADHE01'"
         # class datetime.timedelta(days=10, seconds=40, microseconds=10, milliseconds=60, minutes=10, hours=4, weeks=8)
 
@@ -795,85 +832,85 @@ class Availability(CalculationLayer):
         return sql_list_result
 
     def generate_schedule_data(self, **kwargs):
-            sql_result_list = []
-            start_date = None
-            end_date = None
-            user_id = None
-            for key, value in kwargs.items():
-                if key == 'start_date_time':
-                    start_date_time = value
-                elif key == 'end_date_time':
-                    end_date_time = value
-                elif key == 'userid':
-                    user_id = value
+        sql_result_list = []
+        start_date = None
+        end_date = None
+        user_id = None
+        for key, value in kwargs.items():
+            if key == 'start_date_time':
+                start_date_time = value
+            elif key == 'end_date_time':
+                end_date_time = value
+            elif key == 'userid':
+                user_id = value
 
-            begin_selection_date_time = start_date_time # "'2024-03-04 00:00:00.001'"
-            end_selection_date_time = end_date_time # "'2024-03-05 23:59:59.999'"
-            # user_id = "'ADHE01'"
+        begin_selection_date_time = start_date_time  # "'2024-03-04 00:00:00.001'"
+        end_selection_date_time = end_date_time  # "'2024-03-05 23:59:59.999'"
+        # user_id = "'ADHE01'"
 
-            sql = "select ID,"
-            sql += "DWgroup,"
-            sql += "Firstname,"
-            sql += "Lastname,"
-            sql += "UserId,"
-            sql += "Social_Security_No,"
-            sql += "Supervisor,"
-            sql += "[Type] as OrigType,"
-            sql += "[Type],"
-            sql += "[Event],"
-            sql += "Starttime,"
-            sql += "Endtime,"
-            sql += "Org,"
-            sql += "Inserted,"
-            sql += "[Name],"
-            sql += "Loneart"
-            sql += "from Sal_ShiftviewII "
-            sql += "where "
-            sql += "starttime >= '" + begin_selection_date_time + "' and "
-            sql += "starttime < '" + end_selection_date_time + "' "
-            if(user_id is not None):
-                sql += "and Userid in (" + user_id + ") "
-            sql += "and OrigType not in ('Kval OB', 'Enkel OB') "
-            sql += "and Detailedtype not in ('Skriftlig NRI','Kompetensutv') "
-            sql += "order by "
-            sql += "Userid,starttime, Type"
+        sql = "select ID,"
+        sql += "DWgroup,"
+        sql += "Firstname,"
+        sql += "Lastname,"
+        sql += "UserId,"
+        sql += "Social_Security_No,"
+        sql += "Supervisor,"
+        sql += "[Type] as OrigType,"
+        sql += "[Type],"
+        sql += "[Event],"
+        sql += "Starttime,"
+        sql += "Endtime,"
+        sql += "Org,"
+        sql += "Inserted,"
+        sql += "[Name],"
+        sql += "Loneart"
+        sql += "from Sal_ShiftviewII "
+        sql += "where "
+        sql += "starttime >= '" + begin_selection_date_time + "' and "
+        sql += "starttime < '" + end_selection_date_time + "' "
+        if (user_id is not None):
+            sql += "and Userid in (" + user_id + ") "
+        sql += "and OrigType not in ('Kval OB', 'Enkel OB') "
+        sql += "and Detailedtype not in ('Skriftlig NRI','Kompetensutv') "
+        sql += "order by "
+        sql += "Userid,starttime, Type"
 
-            sql = "select 0 as ID,"
-            sql += "DWgroup,"
-            sql += "Firstname,"
-            sql += "Lastname,"
-            sql += "UserId,"
-            sql += "Social_Security_No,"
-            sql += "Supervisor,"
-            sql += "[Type] as OrigType,"
-            sql += "[Type],"
-            sql += "Detailedtype as Event,"
-            sql += "Starttime,"
-            sql += "Endtime,"
-            sql += "Org,"
-            sql += "Inserted,"
-            sql += "[Name],"
-            sql += "Loneart "
-            sql += "from Sal_Shiftview "
-            sql += "where "
-            sql += "starttime >= '" + begin_selection_date_time + "' and "
-            sql += "starttime < '" + end_selection_date_time + "' "
-            if(user_id is not None):
-                sql += "and Userid in (" + user_id + ") "
-            sql += "and Type not in ('Kval OB', 'Enkel OB') "
-            sql += "and Detailedtype not in ('Skriftlig NRI','Kompetensutv') "
-            sql += "order by "
-            sql += "Userid,starttime,Type"
+        sql = "select 0 as ID,"
+        sql += "DWgroup,"
+        sql += "Firstname,"
+        sql += "Lastname,"
+        sql += "UserId,"
+        sql += "Social_Security_No,"
+        sql += "Supervisor,"
+        sql += "[Type] as OrigType,"
+        sql += "[Type],"
+        sql += "Detailedtype as Event,"
+        sql += "Starttime,"
+        sql += "Endtime,"
+        sql += "Org,"
+        sql += "Inserted,"
+        sql += "[Name],"
+        sql += "Loneart "
+        sql += "from Sal_Shiftview "
+        sql += "where "
+        sql += "starttime >= '" + begin_selection_date_time + "' and "
+        sql += "starttime < '" + end_selection_date_time + "' "
+        if (user_id is not None):
+            sql += "and Userid in (" + user_id + ") "
+        sql += "and Type not in ('Kval OB', 'Enkel OB') "
+        sql += "and Detailedtype not in ('Skriftlig NRI','Kompetensutv') "
+        sql += "order by "
+        sql += "Userid,starttime,Type"
 
-            db_conn_name = self.name  # "Name": "CGINTERFACE_EXT" # just for test
-            mssql_facadeII = self.data_base_SNAPS  # "Name": "SNAPS"
-            try:
-                sql_result_list = mssql_facadeII.select(sql)
-            except Exception as e:
-                raise Exception(e)
+        db_conn_name = self.name  # "Name": "CGINTERFACE_EXT" # just for test
+        mssql_facadeII = self.data_base_SNAPS  # "Name": "SNAPS"
+        try:
+            sql_result_list = mssql_facadeII.select(sql)
+        except Exception as e:
+            raise Exception(e)
 
-            return sql_result_list
-        
+        return sql_result_list
+
     def generate_schedule_data_Filter_Away_Overlaps(self, **kwargs):
         start_date_time = None
         end_date_time = None
@@ -885,9 +922,9 @@ class Availability(CalculationLayer):
                 end_date_time = value
             elif key == 'userid':
                 user_id = value
-        
-        begin_selection_date_time = start_date_time # "'2024-03-04 00:00:00.001'"
-        end_selection_date_time = end_date_time # "'2024-03-05 23:59:59.999'"
+
+        begin_selection_date_time = start_date_time  # "'2024-03-04 00:00:00.001'"
+        end_selection_date_time = end_date_time  # "'2024-03-05 23:59:59.999'"
 
         sql = ""
         sql += "WITH ShiftEvents AS ("
@@ -983,13 +1020,12 @@ class Availability(CalculationLayer):
         sql += " FROM RastPausEvents"
         sql += " ORDER BY UserId, Starttime, Event;"
 
-
         db_conn_name = self.name  # "Name": "CGINTERFACE_EXT" # just for test
         mssql_facadeII = self.data_base_SNAPS  # "Name": "SNAPS"
         try:
             sql_result_list = mssql_facadeII.select(sql)
         except Exception as e:
-            raise Exception(e) 
+            raise Exception(e)
 
         return sql_result_list
 
@@ -1028,8 +1064,8 @@ class Availability(CalculationLayer):
             elif key == 'userid':
                 user_id = value
 
-        begin_selection_date_time = start_date_time # "'2024-03-04 00:00:00.000'"
-        end_selection_date_time = end_date_time # "'2024-03-05 23:59:59.000'"
+        begin_selection_date_time = start_date_time  # "'2024-03-04 00:00:00.000'"
+        end_selection_date_time = end_date_time  # "'2024-03-05 23:59:59.000'"
         # user_id = "'ADHE01'"
         # class datetime.timedelta(days=10, seconds=40, microseconds=10, milliseconds=60, minutes=10, hours=4, weeks=8)
 
@@ -1084,8 +1120,8 @@ class Availability(CalculationLayer):
             elif key == 'userid':
                 user_id = value
 
-        begin_selection_date_time = start_date_time # "'2024-03-04 00:00:00.001'"
-        end_selection_date_time = end_date_time # "'2024-03-05 23:59:59.999'"
+        begin_selection_date_time = start_date_time  # "'2024-03-04 00:00:00.001'"
+        end_selection_date_time = end_date_time  # "'2024-03-05 23:59:59.999'"
         # user_id = "'ADHE01'"
 
         sql = "select ID,"
@@ -1108,7 +1144,7 @@ class Availability(CalculationLayer):
         sql += "where "
         sql += "starttime >= '" + begin_selection_date_time + "' and "
         sql += "starttime < '" + end_selection_date_time + "' "
-        if(user_id is not None):
+        if (user_id is not None):
             sql += "and Userid in (" + user_id + ") "
         sql += "and OrigType not in ('Kval OB', 'Enkel OB') "
         sql += "and Detailedtype not in ('Skriftlig NRI','Kompetensutv') "
@@ -1135,7 +1171,7 @@ class Availability(CalculationLayer):
         sql += "where "
         sql += "starttime >= '" + begin_selection_date_time + "' and "
         sql += "starttime < '" + end_selection_date_time + "' "
-        if(user_id is not None):
+        if (user_id is not None):
             sql += "and Userid in (" + user_id + ") "
         sql += "and Type not in ('Kval OB', 'Enkel OB') "
         sql += "and Detailedtype not in ('Skriftlig NRI','Kompetensutv') "
@@ -1150,4 +1186,3 @@ class Availability(CalculationLayer):
             raise Exception(e)
 
         return sql_result_list
-
