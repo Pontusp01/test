@@ -1,0 +1,14 @@
+@echo off
+setlocal
+
+echo Killing all Python processes...
+taskkill /F /IM python.exe /T
+
+if %errorlevel% equ 0 (
+    echo All Python processes have been terminated.
+) else (
+    echo Failed to terminate Python processes or no Python processes found.
+)
+
+endlocal
+exit /b

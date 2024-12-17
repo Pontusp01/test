@@ -40,36 +40,36 @@
         {
             "Module": "core",
             "Class": "MySQLFacade",
-            "Host": "10.62.11.12",
-            "User": "sa",
-            "Password": "Basill10%",
+            "Host": "10.80.13.4",
+            "User": "mark",
+            "Password": "L@73x6_4M@rk",
             "Database": "aggregated_data",
             "Name": "AggregateDataTest"
         },
         {
             "Module": "core",
             "Class": "MySQLPoolFacade",
-            "Host": "10.62.11.12",
-            "User": "sa",
-            "Password": "Basill10%",
+            "Host": "10.80.13.4",
+            "User": "mark",
+            "Password": "L@73x6_4M@rk",
             "Database": "aggregated_data",
             "Name": "AggregateDataPoolTest"
         },
         {
             "Module": "core",
             "Class": "MySQLPoolFacade",
-            "Host": "10.62.11.12",
-            "User": "sa",
-            "Password": "Basill10%",
+            "Host": "10.80.13.4",
+            "User": "mark",
+            "Password": "L@73x6_4M@rk",
             "Database": "ebs_cdr",
             "Name": "EBS_CDRPoolTest"
         },
         {
             "Module": "core",
             "Class": "MSSQLFacade",
-            "Host": "10.62.11.12",
-            "User": "sa",
-            "Password": "SbQTS2021#",
+            "Host": "db2.callguide.telia.com,1733",
+            "User": "dynavaHdiUser",
+            "Password": "$P27bskl23ow#QA8",
             "Database": "CGINTERFACE_EXT",
             "Name": "CGINTERFACE_EXT",
             "Extra": "Encrypt=no"
@@ -77,11 +77,21 @@
         {
             "Module": "core",
             "Class": "MSSQLFacade",
-            "Host": "10.62.11.12",
-            "User": "sa",
-            "Password": "SbQTS2021#",
+            "Host": "10.35.8.26",
+            "User": "dynava_se",
+            "Password": "IT_infra2022*",
             "Database": "Dynava_SE",
             "Name": "Dynava_SE",
+            "Extra": "Encrypt=no"
+        },
+        {
+            "Module": "core",
+            "Class": "MSSQLFacade",
+            "Host": "10.35.8.26",
+            "User": "cepro",
+            "Password": "kpr%3a4qKKb9g",
+            "Database": "SNAPS",
+            "Name": "SNAPS",
             "Extra": "Encrypt=no"
         }
     ],
@@ -107,21 +117,34 @@
          {
              "Module": "dblayer",
              "Class": "AceDebitingSergel",
-             "Name": "CGINTERFACE_EXT",
+             "Name": "CGINTERFACE_EXT_SERGEL",
              "DBName": "CGINTERFACE_EXT",
              "Test": true
          },
          {
              "Module": "dblayer",
              "Class": "AceDebitingSergel",
-             "Name": "Dynava_SE",
+             "Name": "Dynava_SE_SERGEL",
              "DBName": "Dynava_SE"
          },
          {
              "Module": "dblayer",
              "Class": "CalloutsCalculation",
-             "Name": "CGINTERFACE_EXT",
+             "Name": "CALL_OUTSCGINTERFACE_EXT",
              "DBName": "CGINTERFACE_EXT"
+         },
+         {
+             "Module": "dblayer",
+             "Class": "Availability",
+             "Name": "CGINTERFACE_EXT",
+             "DBName": "CGINTERFACE_EXT",
+             "Test": true
+         },
+         {
+             "Module": "dblayer",
+             "Class": "Availability",
+             "Name": "Dynava_SE",
+             "DBName": "Dynava_SE"
          }
      ],
      "Reports": [
@@ -183,7 +206,7 @@
              "Module": "reports",
              "Class": "AceDebitingReport",
              "Name": "AceDeb",
-             "CalculationNames": "CGINTERFACE_EXT,Dynava_SE",
+             "CalculationNames": "CGINTERFACE_EXT_SERGEL,Dynava_SE_SERGEL",
              "OutputPath": "reports",
              "ConfigFile": "conf/acedeb.json"
          },
@@ -191,9 +214,25 @@
              "Module": "reports",
              "Class": "CalloutsReport",
              "Name": "Callouts",
-             "CalculationNames": "CGINTERFACE_EXT",
+             "CalculationNames": "CALL_OUTSCGINTERFACE_EXT",
              "OutputPath": "reports",
              "ConfigFile": "conf/callouts.json"
-         }
+         },
+         {
+             "Module": "reports",
+             "Class": "AvailabilityReport",
+             "Name": "Availability",
+             "CalculationNames": "CGINTERFACE_EXT,Dynava_SE",
+             "OutputPath": "reports",
+             "ConfigFile": "conf/availability.json"
+         },
+         {
+            "Module": "reports",
+            "Class": "AvailabilityMonthReport",            
+            "Name": "AvailabilityMonth",                   
+            "CalculationNames": "CGINTERFACE_EXT,Dynava_SE", 
+            "OutputPath": "reports",                       
+            "ConfigFile": "conf/availability_month.json"   
+        }        
      ]
 }

@@ -6,8 +6,20 @@
          "iBoxen",
          "24 rental",
          "Brenderup",
-         "Use4Free"
-       ]
+         "Use4Free",
+         "Tysse Utleie NO",
+         "Use4Free Dk",
+         "Use4Free SE"
+       ],
+        "CompanyName":[
+          "iBoxen",
+          "24 rental",
+          "Brenderup",
+          "Use4Free No",
+          "Tysse Utleie NO",
+          "Use4Free Dk",
+          "Use4Free SE"
+        ]
     }
   },
       "PriceLists" : [

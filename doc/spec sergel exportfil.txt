@@ -1,0 +1,38 @@
+Spec filformat export till Sergel.
+
+* 8 tecken (1-8), [cg_hist_contact].contact_id) as call_tag 131"9148638" -> 0+9148638	"0" + "9148638"
+* 10 tecken (9-18), seqno + 1 -> 2692025 + 1 = 2692026 -> 				"0002692026"
+* 2 tecken (19-20), ES = A1 -> 								"A1"
+* 1 tecken (21), DebCred = D -> 							"D"
+* 6 tecken (22-27), [cg_hist_agent_contact].agent_name as operator_id -> dagm01 -> 	"dagm01"
+* 1 tecken (28), Origin = A -> 								"A"
+* 1 tecken (29), dest_partb = B -> 							"B"
+* 20 tecken (30-49), a_no from sql -> 0730307688 -> 					"0730307688          "
+* 20 tecken (50-69), b_no from sql -> 118118 -> 					"118118              "
+* 20 tecken (70-89), c_no from sql -> inget värde ->					"                    "
+* 20 tecken (90-109), t_no from code -> inget värde ->					"                    "
+* 1 tecken (110), chargedPart = A -> 							"A"
+* 3 tecken (111-113), tariff_class = 035 beror av b_no -> 				"035"
+* 6 tecken (114-119), call_duration från sql = 175 -> 					"000175"
+* 8 tecken (120-127), call_date from sql = 20240731 ->					"20240731"
+* 6 tecken (128-133), call_start_time from sql = 114203 ->				"114203"
+* 5 tecken (134-138), man_price = 0 ->							"00000"			
+* 5 tecken (139-143), fixed_price = 4792 beräknas från b_no ->				"04792"
+* 5 tecken (144-148), start_price = 3192 beräknas från b_no ->				"03192"
+* 5 tecken (149-153), min_price = 0 ->							"00000"
+* 5 tecken (154-158), max_price = 0 ->							"00000"
+* 5 tecken (159-163), time_price = 3192 ->						"03192"
+* 3 tecken (164-166), diff_tariff = 0 ->						"000"
+* 2 tecken (167-168), breakpoint = 0 ->							"00"
+* 3 tecken (169-171), errorCode = 000 ->						"000"
+* 10 tecken (172-181), presystem_price = 4792 beräknas från b_no			"0000004792"
+* 8 tecken (182-189), netwIdAno = "99999001" ->						"99999001"
+* 8 tecken (190-197), netwIdBno = "99999001" ->						"99999001"
+* 8 tecken (198-205), netwIdCno = "        " ->						"        "
+* 8 tecken (206-213), netwIdTno = "        " ->						"        "
+* 4 tecken (214-217), teamIdOperator = "5501" ->					"5501"
+
+
+seqNo=2692025
+fileSeq=2776
+rowID=3348394

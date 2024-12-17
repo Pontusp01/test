@@ -1,0 +1,49 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+
+        {
+            "name": "Dynava Python Report",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "dynavapy/main.py",
+            "console": "integratedTerminal",
+            "cwd": "/Users/robertl/dev/repos/pythonrepo",
+            "args": [
+                "-c",
+                "conf/lqtec_config.json",
+                "-r",
+                "TnorDiv"
+            ]
+        },
+        {
+            "name": "Dynava Python Web",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "dynavapy/main.py",
+            "console": "integratedTerminal",
+            "cwd": "/Users/robertl/dev/repos/pythonrepo",
+            "args": [
+                "-c",
+                "conf/lqtec_config.json",
+                "-a",
+                "WebApplication"
+            ]
+        },
+        {
+            "name": "AceDeb Parser",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "dynavapy/acedeb_parser.py",
+            "console": "integratedTerminal",
+            "cwd": "/Users/robertl/dev/repos/pythonrepo",
+            "args": [
+                "-s",
+                "export",
+                "-t",
+                "test"
+            ]
+        }
+
+    ]
+}
