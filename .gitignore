@@ -50,7 +50,6 @@ Thumbs.db
 
 # Application stuff
 reports/
-*.bat
 venv/
 log/
 export/
