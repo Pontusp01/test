@@ -3,9 +3,9 @@
       "Class": "Application",
       "Report": "To console",
       "DebugLevel": "DEBUG",
-      "Logfile": "",
+      "Logfile": "log/dynavaTest.txt",
       "Rotation": "",
-      "OutputPath": "reports",
+      "OutputPath": "reports/AceDeb/Export",
       "WebhandlerModule":"dynavawh",
       "WebhandlerClass": "DynavaWebHandler",
       "WebRoot": "web",
@@ -204,7 +204,7 @@
            "Module": "reports",
            "Class": "AceDebitingReport",
            "CalculationNames": "AceDebiteringCG,Dynava_SE",
-           "OutputPath": "reports",
+           "OutputPath": "reports/AceDeb/Export",
            "ConfigFile": "conf/acedeb.json"
          },
          {
@@ -228,7 +228,7 @@
            "Module": "reports",
            "Class": "SergelStatisticsReport",
            "CalculationNames": "Dynava_SE",
-           "OutputPath": "reports",
+           "OutputPath": "reports/AceDeb/Statistics",
            "OutputFile": "statistics.txt"
          }
 

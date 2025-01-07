@@ -12,6 +12,7 @@ from tools import SergelExportRow, SergelRow, pad_value, PadConfLetter, CallPric
 from core import ConfigurationError
 import logging
 
+
 # from dynavapy import dblayer
 
 
@@ -726,6 +727,7 @@ class FaktureringReport(ReportLayer):
 
         return file_name
 
+
 class AceDebitingReport(ReportLayer):
     def __init__(self, name):
         super().__init__(name)
@@ -774,22 +776,39 @@ class AceDebitingReport(ReportLayer):
                 raise Exception(e)
 
             params["sergelExport"] = expRow
-            max_error_recs = self.promis_data['MaxErrors']
             error_recs = 0
+            delay_start_hour = 2
             file1 = None
 
             # add release_types
             relTypes = []
 
-            if self.promis_data["IncludeSameErrand"]:
-                rr = {"release_type": "piqSameErrand"}
-                relTypes.append(rr)
+            for key, value in self.promis_data.items():
+                if key == 'MaxErrors':
+                    max_error_recs = value
+                elif key == 'IncludeSameErrand':
+                    if value:
+                        rr = {"release_type": "piqSameErrand"}
+                        relTypes.append(rr)
+                elif key == 'IncludeNewErrand':
+                    if value:
+                        rr = {"release_type": "piqNewErrand"}
+                        relTypes.append(rr)
+                elif key == 'DelayStartHour':
+                    delay_start_hour = value
 
-            if self.promis_data["IncludeNewErrand"]:
-                rr = {"release_type": "piqNewErrand"}
-                relTypes.append(rr)
+            max_error_recs = self.promis_data['MaxErrors']
+
+            # if self.promis_data["IncludeSameErrand"]:
+            #     rr = {"release_type": "piqSameErrand"}
+            #     relTypes.append(rr)
+            #
+            # if self.promis_data["IncludeNewErrand"]:
+            #     rr = {"release_type": "piqNewErrand"}
+            #     relTypes.append(rr)
 
             params['release_types'] = relTypes
+            params["DelayStartHour"] = delay_start_hour
 
             # data = self.calculations[0].generate_data(**params)
             ace_deb = self.calculations[0]  # "Calculations": "Name": "CGINTERFACE_EXT","Class": "AceDebitingSergel"
@@ -1226,6 +1245,7 @@ class AceDebitingReport(ReportLayer):
                 logging.info("Found no pricelist tariffclass for B no: %s and B no tariff: %s in call rowId: %s"
                              , sergel_row.B_no, sergel_row.B_no_tariff_class, str(sergel_row.get_row_id()))
 
+
 class CalloutsReport(ReportLayer):
 
     def __init__(self, name):
@@ -1276,7 +1296,8 @@ class CalloutsReport(ReportLayer):
         headers_fr_inri = ["Mobila", "Fast"]
         headers_man_sms = ["Tjänst", "Antal", "AHT"]
         headers_survey = ["Enkät", "Kund", "Antal"]
-        headers_companies = ["ÄrendeID", "Inkommen tid", "Besvarad Tid", "Avslutad Tid", "Kategori", "Utökat info", "Skapade av"]
+        headers_companies = ["ÄrendeID", "Inkommen tid", "Besvarad Tid", "Avslutad Tid", "Kategori", "Utökat info",
+                             "Skapade av"]
         # report_companies = ["iBoxen", "24 rental", "Brenderup", "Use4Free"]
         report_companies = self.promis_data['Company']
         company_name_mapping = dict(zip(self.promis_data['Company'], self.promis_data['CompanyName']))
@@ -1436,7 +1457,7 @@ class CalloutsReport(ReportLayer):
                 worksheet.write(row, 4, cat)
                 worksheet.write(row, 5, comm)
                 worksheet.write(row, 6, agent_name)
-                
+
                 row += 1
 
         # worksheet.write(row, 0, " ")
@@ -1453,7 +1474,7 @@ class AvailabilityReport(ReportLayer):
         super().__init__(name)
         self.output_path = None
         self.promis_data = None
-        self.parameters = [{'name': 'period', 'type': 'select', 'data': self.generate_months(includeMonth = False)}]
+        self.parameters = [{'name': 'period', 'type': 'select', 'data': self.generate_months(includeMonth=False)}]
 
     def setup(self, calculations, config):
         super().setup(calculations, config)
@@ -1465,7 +1486,7 @@ class AvailabilityReport(ReportLayer):
         Availability_summary = AvailabilitySummary()
 
         period = params['period']
-        
+
         if '-' in period:  # Hela föregående månad (YYYYMMDD-YYYYMMDD)
             from_date, to_date = period.split('-')
             from_date_x = datetime.strptime(from_date, '%Y%m%d')
@@ -1503,7 +1524,7 @@ class AvailabilityReport(ReportLayer):
                 # New
                 data = SNAPS_conf.generate_schedule_data_Filter_Away_Overlaps(**params)
 
-                #data_filter_duplicated_rows = SNAPS_conf.generate_schedule_data_Filter_Away_Overlaps(**params)
+                # data_filter_duplicated_rows = SNAPS_conf.generate_schedule_data_Filter_Away_Overlaps(**params)
 
                 schedule_rows: list[Type[ScheduleRow]] = []
                 availability_rows = len(data)
@@ -1550,7 +1571,7 @@ class AvailabilityReport(ReportLayer):
                             logging.info(
                                 "Schedule rec with xId: " + str(s_row.xId) + " could not be imported!")
                             raise Exception("Schedule rec xId: " + str(s_row.xId) + "could not be imported! Import "
-                                                                                      "aborted", e.args)
+                                                                                    "aborted", e.args)
 
                     Availability_summary.GetShiftPerson(last_user_id).CalcWorkShiftSchedule()
                 elif availability_rows == 0:
@@ -1562,13 +1583,18 @@ class AvailabilityReport(ReportLayer):
 
             for shift_date in Availability_summary.Shift_persons:
                 for work_shift in shift_date.Working_shifts:
-                    if(len(work_shift.Shift_schedules)>0):
-                        logging.info("UserID: "+shift_date.User_id+" "+work_shift.Work_shift_date.strftime("%Y-%m-%d")+", "+ str(len(work_shift.Shift_schedules))+" schedule recs, start: "+work_shift.Starttime.strftime("%Y-%m-%d %H:%M:%S")+" end: "+work_shift.Endtime.strftime("%Y-%m-%d %H:%M:%S"))
+                    if (len(work_shift.Shift_schedules) > 0):
+                        logging.info("UserID: " + shift_date.User_id + " " + work_shift.Work_shift_date.strftime(
+                            "%Y-%m-%d") + ", " + str(
+                            len(work_shift.Shift_schedules)) + " schedule recs, start: " + work_shift.Starttime.strftime(
+                            "%Y-%m-%d %H:%M:%S") + " end: " + work_shift.Endtime.strftime("%Y-%m-%d %H:%M:%S"))
                     else:
                         logging.info("UserID: " + shift_date.User_id + " " + work_shift.Work_shift_date.strftime(
                             "%Y-%m-%d") + ", " + str(len(work_shift.Shift_schedules)) + " schedule recs")
                     for sched_rec in work_shift.Shift_schedules:
-                        logging.info("Schedule rec, T: "+sched_rec.Type+" E: "+sched_rec.Event+", start: " + sched_rec.Starttime.strftime("%Y-%m-%d %H:%M:%S") + " end: " + sched_rec.Endtime.strftime("%Y-%m-%d %H:%M:%S"))
+                        logging.info(
+                            "Schedule rec, T: " + sched_rec.Type + " E: " + sched_rec.Event + ", start: " + sched_rec.Starttime.strftime(
+                                "%Y-%m-%d %H:%M:%S") + " end: " + sched_rec.Endtime.strftime("%Y-%m-%d %H:%M:%S"))
 
             CGINTERFACE_EXT_conf = self.calculations[0]
             # "Calculations": "Name": "CGINTERFACE_EXT","Class": "Availability"
@@ -1591,7 +1617,7 @@ class AvailabilityReport(ReportLayer):
                     shift_person = Availability_summary.GetShiftPerson(e_row.User_id)
                     if shift_person is not None:
                         shift_person.AddEventRec(e_row)
-                    
+
                 except Exception as e:
                     logging.info(
                         "Event rec rec with User_id: " + s_row.User_id + " and Starttime: " + s_row.Starttime + " could not be imported!")
@@ -1599,22 +1625,25 @@ class AvailabilityReport(ReportLayer):
                         "Event rec rec with User_id: " + s_row.User_id + " and Starttime: " + s_row.Starttime + " could not be imported! Import aborted",
                         e.args)
 
-            logging.info("Imported %s recs from base table: [cg_hist_agent_status]", str(Availability_summary.Imported_event_recs))
+            logging.info("Imported %s recs from base table: [cg_hist_agent_status]",
+                         str(Availability_summary.Imported_event_recs))
 
-            logging.info("Start process %s event recs to %s Schedule rows...", str(Availability_summary.Imported_event_recs), str(Availability_summary.Calculated_schedule_recs))
+            logging.info("Start process %s event recs to %s Schedule rows...",
+                         str(Availability_summary.Imported_event_recs),
+                         str(Availability_summary.Calculated_schedule_recs))
             error_recs = 0
-            exported_recs = 0 
+            exported_recs = 0
 
             for curr_person in Availability_summary.Shift_persons:
-                if(curr_person.User_id == "HALU01") :
+                if (curr_person.User_id == "HALU01"):
                     logging.info("Test")
                 curr_person.create_event_records_from_schedules(curr_person)
                 for curr_shift in curr_person.Working_shifts:
                     try:
                         logging.info("UserId: " + curr_person.User_id)
                         # Directly assign the result of safe_strptime, it's either a datetime or None
-                        work_shift_date = WorkingShift.safe_strptime(curr_shift.Work_shift_date, "%Y-%m-%d")                        
-                        if work_shift_date: 
+                        work_shift_date = WorkingShift.safe_strptime(curr_shift.Work_shift_date, "%Y-%m-%d")
+                        if work_shift_date:
                             logging.info("Shift date: " + work_shift_date.strftime("%Y-%m-%d"))
                         else:
                             logging.info("Shift date: Ogiltigt datum")
@@ -1627,9 +1656,11 @@ class AvailabilityReport(ReportLayer):
                             endtime = WorkingShift.safe_strptime(curr_schedule.Endtime, "%Y-%m-%d %H:%M:%S")
 
                             if starttime and endtime:
-                                logging.info(f"Orig type: {curr_schedule.Orig_type} ({curr_schedule.Event}), Work time: {starttime.strftime('%H:%M:%S')} - {endtime.strftime('%H:%M:%S')}")
+                                logging.info(
+                                    f"Orig type: {curr_schedule.Orig_type} ({curr_schedule.Event}), Work time: {starttime.strftime('%H:%M:%S')} - {endtime.strftime('%H:%M:%S')}")
                             else:
-                                logging.info(f"Orig type: {curr_schedule.Orig_type} ({curr_schedule.Event}), Work time: Ogiltiga datum")
+                                logging.info(
+                                    f"Orig type: {curr_schedule.Orig_type} ({curr_schedule.Event}), Work time: Ogiltiga datum")
 
                         curr_shift.SummarizeEventRecs()
                     except Exception as e:
@@ -1637,22 +1668,25 @@ class AvailabilityReport(ReportLayer):
 
             logging.info("loopat: varv")
             for curr_person in Availability_summary.Shift_persons:
-                for curr_shift in curr_person.Working_shifts: 
+                for curr_shift in curr_person.Working_shifts:
                     logging.info("UserId: " + curr_person.User_id)
-                    
+
                     work_shift_date = WorkingShift.safe_strptime(curr_shift.Work_shift_date, "%Y-%m-%d")
 
                     if work_shift_date:
                         logging.info("Shift date: " + work_shift_date.strftime("%Y-%m-%d"))
-                    else: 
-                        logging.info("Shift date: Ogiltigt datum") 
+                    else:
+                        logging.info("Shift date: Ogiltigt datum")
 
                     logging.info("Work time in sec: " + str(curr_shift.Schedule_work_time) + "!")
-                    logging.info("Phone calls: " + str(curr_shift.Phone_calls) + ", Availability: " + str(curr_shift.Availability_time) + ", outside onCall time: " + str(curr_shift.Call_time_outside_planned))
-                    
+                    logging.info("Phone calls: " + str(curr_shift.Phone_calls) + ", Availability: " + str(
+                        curr_shift.Availability_time) + ", outside onCall time: " + str(
+                        curr_shift.Call_time_outside_planned))
+
                     for key, value in curr_shift.Work_time.items():
-                        logging.info("Event type: " + key + " ht = " + str(value['ht']) + ", rt = " + str(value['rt']) + " in sec")
-        
+                        logging.info("Event type: " + key + " ht = " + str(value['ht']) + ", rt = " + str(
+                            value['rt']) + " in sec")
+
             availability_data = self.aggregate_data(Availability_summary)
             activity_data = self.aggregate_activity_data(Availability_summary)
             report_path = self._generate_excel_report(availability_data, activity_data)
@@ -1662,19 +1696,20 @@ class AvailabilityReport(ReportLayer):
             report_path = None
 
         return report_path
-    
+
     def aggregate_data(self, availability_summary):
         aggregated_data = []
 
         for shift_person in availability_summary.Shift_persons:
             for working_shift in shift_person.Working_shifts:
-                total_active_work_hours, schedule_work = shift_person.calculate_active_time_with_breaks_and_overlap(shift_person)
+                total_active_work_hours, schedule_work = shift_person.calculate_active_time_with_breaks_and_overlap(
+                    shift_person)
                 total_active_work_hours = float(total_active_work_hours.replace(',', '.'))
-            
-                if(schedule_work == '0,00') : 
+
+                if (schedule_work == '0,00'):
                     continue
 
-                shift_date_str = working_shift.Work_shift_date.strftime("%Y-%m-%d")             
+                shift_date_str = working_shift.Work_shift_date.strftime("%Y-%m-%d")
                 waitTime = shift_person.calculate_time_status(working_shift.Event_recs, 'ready')
                 waitTimeNoMatchWorkLevel = shift_person.calculate_time_status(working_shift.Event_recs, 'ready', True)
                 callTime = shift_person.calculate_time_status(working_shift.Event_recs, 'onCall')
@@ -1683,17 +1718,20 @@ class AvailabilityReport(ReportLayer):
                 total_tillgtid = (callTime + waitTime)
                 availability = (total_tillgtid / total_active_work_hours) * 100 if total_active_work_hours > 0 else 0
                 numberCalls = len([event for event in working_shift.Event_recs if event.Agent_status == 'onCall'])
-                
-                average_rt_hours = sum(event.Rt for event in working_shift.Event_recs if event.Agent_status == 'onCall') / numberCalls if numberCalls > 0 else 0
+
+                average_rt_hours = sum(event.Rt for event in working_shift.Event_recs if
+                                       event.Agent_status == 'onCall') / numberCalls if numberCalls > 0 else 0
                 average_rt = average_rt_hours
-                
-                average_ebh_hours = sum(event.Ht for event in working_shift.Event_recs if event.Agent_status == 'wrapup') / numberCalls if numberCalls > 0 else 0
+
+                average_ebh_hours = sum(event.Ht for event in working_shift.Event_recs if
+                                        event.Agent_status == 'wrapup') / numberCalls if numberCalls > 0 else 0
                 average_ebh = average_ebh_hours
 
                 shift_data = {
                     "User ID": shift_person.User_id,
                     "Shift Date": shift_date_str,
-                    "Arbetstimmar": str(schedule_work).replace('.', ',') if '.' in str(schedule_work) else str(schedule_work),
+                    "Arbetstimmar": str(schedule_work).replace('.', ',') if '.' in str(schedule_work) else str(
+                        schedule_work),
                     "Telefon Tid": shift_person.format_number_with_comma(total_active_work_hours),
                     "Samtalstid": shift_person.format_number_with_comma(callTime),
                     "Väntetid": shift_person.format_number_with_comma(waitTime),
@@ -1708,41 +1746,47 @@ class AvailabilityReport(ReportLayer):
                 }
 
                 aggregated_data.append(shift_data)
-        
-        sorted_data = sorted(aggregated_data, key=lambda x: float(x["Tillgänglighet"].replace(',', '.').replace('%', '')), reverse=True)
+
+        sorted_data = sorted(aggregated_data,
+                             key=lambda x: float(x["Tillgänglighet"].replace(',', '.').replace('%', '')), reverse=True)
         return sorted_data
-    
+
     def aggregate_activity_data(self, availability_summary):
-        activity_data = [] 
-        pause_adjustments = [] 
+        activity_data = []
+        pause_adjustments = []
 
         for shift_person in availability_summary.Shift_persons:
             for working_shift in shift_person.Working_shifts:
-                
+
                 if shift_person.User_id == "PILA02":
                     logging.info("Test")
-                    
-                total_active_work_hours, schedule_work = shift_person.calculate_active_time_with_breaks_and_overlap(shift_person)
+
+                total_active_work_hours, schedule_work = shift_person.calculate_active_time_with_breaks_and_overlap(
+                    shift_person)
                 if schedule_work == '0.0':
                     continue
-                
+
                 for event_rec in working_shift.Event_recs:
-                    if event_rec.StarttimePeriod == '2024-04-22 14:30:00' and event_rec.EndtimePeriod == '2024-04-22 14:45:00': 
+                    if event_rec.StarttimePeriod == '2024-04-22 14:30:00' and event_rec.EndtimePeriod == '2024-04-22 14:45:00':
                         logging.info("Test")
-                    
+
                     schedule_row = shift_person.get_schedule_row_by_event(shift_person.Shift_schedules, event_rec)
-                    
+
                     if schedule_row is not None:
-                        start_time_dt = datetime.strptime(schedule_row.Starttime.strftime('%Y-%m-%d %H:%M:%S'), '%Y-%m-%d %H:%M:%S') if schedule_row.Starttime else None
-                        end_time_dt = datetime.strptime(schedule_row.Endtime.strftime('%Y-%m-%d %H:%M:%S'), '%Y-%m-%d %H:%M:%S') if schedule_row.Endtime else None
+                        start_time_dt = datetime.strptime(schedule_row.Starttime.strftime('%Y-%m-%d %H:%M:%S'),
+                                                          '%Y-%m-%d %H:%M:%S') if schedule_row.Starttime else None
+                        end_time_dt = datetime.strptime(schedule_row.Endtime.strftime('%Y-%m-%d %H:%M:%S'),
+                                                        '%Y-%m-%d %H:%M:%S') if schedule_row.Endtime else None
 
                         activity_data_entry = {
                             "User_id": shift_person.User_id,
                             "Date": working_shift.Work_shift_date.strftime("%Y-%m-%d"),
                             "Event": schedule_row.Event,
                             "Agent_status": event_rec.Agent_status,
-                            "StarttimePeriod": schedule_row.Starttime.strftime("%H:%M:%S") if schedule_row.Starttime else None,
-                            "EndtimePeriod": schedule_row.Endtime.strftime("%H:%M:%S") if schedule_row.Endtime else None,
+                            "StarttimePeriod": schedule_row.Starttime.strftime(
+                                "%H:%M:%S") if schedule_row.Starttime else None,
+                            "EndtimePeriod": schedule_row.Endtime.strftime(
+                                "%H:%M:%S") if schedule_row.Endtime else None,
                             "Start": event_rec.Starttime.strftime("%H:%M:%S") if event_rec.Starttime else None,
                             "Stop": event_rec.Endtime.strftime("%H:%M:%S") if event_rec.Endtime else None,
                             "Ht": event_rec.Ht,
@@ -1753,10 +1797,12 @@ class AvailabilityReport(ReportLayer):
                             "WorkLevel": event_rec.Custom_worklevel_name
                         }
                         activity_data.append(activity_data_entry)
-                        
+
                         if event_rec.Agent_status == 'onCall':
-                            next_schedule_row = ShiftPersonDates.find_next_shift(shift_person.Shift_schedules, schedule_row)
-                            if next_schedule_row and next_schedule_row.Event.lower() in ('paus', 'rast', 'alla teknikfel / rast', 'alla teknikfel / paus'):
+                            next_schedule_row = ShiftPersonDates.find_next_shift(shift_person.Shift_schedules,
+                                                                                 schedule_row)
+                            if next_schedule_row and next_schedule_row.Event.lower() in (
+                            'paus', 'rast', 'alla teknikfel / rast', 'alla teknikfel / paus'):
                                 if event_rec.Endtime and next_schedule_row.Starttime and event_rec.Endtime > next_schedule_row.Starttime:
                                     time_extension = event_rec.Endtime - next_schedule_row.Starttime
                                     pause_adjustments.append({
@@ -1767,8 +1813,9 @@ class AvailabilityReport(ReportLayer):
                                     })
 
                                     for data in activity_data:
-                                        if (data["User_id"] == shift_person.User_id and data["Stop"] == event_rec.Endtime.strftime("%H:%M:%S") 
-                                            and data["Agent_status"] == 'onCall'):
+                                        if (data["User_id"] == shift_person.User_id and data[
+                                            "Stop"] == event_rec.Endtime.strftime("%H:%M:%S")
+                                                and data["Agent_status"] == 'onCall'):
                                             data["EndtimePeriod"] = event_rec.Endtime.strftime("%H:%M:%S")
                                             break
 
@@ -1781,36 +1828,39 @@ class AvailabilityReport(ReportLayer):
             pause_row.Endtime += time_extension
 
             # Find the shift following the pause and adjust its start time
-            next_shift = ShiftPersonDates.find_next_shift(shift_person.Shift_schedules, pause_row, time_extension.total_seconds())
+            next_shift = ShiftPersonDates.find_next_shift(shift_person.Shift_schedules, pause_row,
+                                                          time_extension.total_seconds())
             if next_shift:
                 next_shift.Starttime += time_extension
 
             for data in activity_data:
                 if data["User_id"] == shift_person.User_id:
-                    StarttimePeriod = datetime.strptime(data["StarttimePeriod"], "%H:%M:%S") if data["StarttimePeriod"] else None
-                    EndtimePeriod = datetime.strptime(data["EndtimePeriod"], "%H:%M:%S") if data["EndtimePeriod"] else None
+                    StarttimePeriod = datetime.strptime(data["StarttimePeriod"], "%H:%M:%S") if data[
+                        "StarttimePeriod"] else None
+                    EndtimePeriod = datetime.strptime(data["EndtimePeriod"], "%H:%M:%S") if data[
+                        "EndtimePeriod"] else None
 
                     total_seconds = time_extension.total_seconds()
                     if StarttimePeriod:
                         extended_start_time = StarttimePeriod + timedelta(seconds=total_seconds)
                     if EndtimePeriod:
                         extended_end_time = EndtimePeriod + timedelta(seconds=total_seconds)
-                    
+
                     if extended_start_time.strftime("%H:%M:%S") == "10:30:04":
                         logging.info("Test")
-                    
+
                     if (extended_start_time and extended_end_time and
-                        extended_start_time.strftime("%H:%M:%S") == pause_row.Starttime.strftime("%H:%M:%S") and 
-                        extended_end_time.strftime("%H:%M:%S") == pause_row.Endtime.strftime("%H:%M:%S")):
+                            extended_start_time.strftime("%H:%M:%S") == pause_row.Starttime.strftime("%H:%M:%S") and
+                            extended_end_time.strftime("%H:%M:%S") == pause_row.Endtime.strftime("%H:%M:%S")):
                         data["StarttimePerdblayeriod"] = pause_row.Starttime.strftime("%H:%M:%S")
                         data["EndtimePeriod"] = pause_row.Endtime.strftime("%H:%M:%S")
-                    elif next_shift and extended_start_time and extended_start_time.strftime("%H:%M:%S") == next_shift.Starttime.strftime("%H:%M:%S"):
+                    elif next_shift and extended_start_time and extended_start_time.strftime(
+                            "%H:%M:%S") == next_shift.Starttime.strftime("%H:%M:%S"):
                         data["StarttimePeriod"] = next_shift.Starttime.strftime("%H:%M:%S")
 
         activity_data.sort(key=lambda x: (x['User_id'], x['StarttimePeriod_dt'], x['EndtimePeriod_dt']))
 
         return activity_data
-
 
     def _generate_excel_report(self, availability_data, activity_data):
         today_str = datetime.today().strftime('%Y-%m-%d')
@@ -1818,20 +1868,20 @@ class AvailabilityReport(ReportLayer):
         self._create_availability_sheet(workbook, availability_data)
         self._create_activity_sheet(workbook, activity_data)
         workbook.close()
-        
+
         return f'reports/Tillgänglihet_{today_str}.xlsx'
 
     def _create_availability_sheet(self, workbook, availability_data):
         worksheet = workbook.add_worksheet('Tillgänglighet')
         headers = [
-            "Signatur", "Datum", "Arbetstimmar (h)", 
-            "Telefontid (h)","Samtalstid (h)", "Väntetid (h)", "Väntetid ingen match arbetsnivå (h)", 
-            "Blockeradtid (h)", "Total tillg.tid (h)", "Tillgänglighet (%)", 
+            "Signatur", "Datum", "Arbetstimmar (h)",
+            "Telefontid (h)", "Samtalstid (h)", "Väntetid (h)", "Väntetid ingen match arbetsnivå (h)",
+            "Blockeradtid (h)", "Total tillg.tid (h)", "Tillgänglighet (%)",
             "Samtal (Antal)", "AHT (s)", "Genomsnitts RT (s)", "Genomsnitts Ebh (s)"
         ]
-    
+
         header_index = {header: index for index, header in enumerate(headers)}
-    
+
         header_format = workbook.add_format({
             'bold': True,
             'align': 'center',
@@ -1839,9 +1889,9 @@ class AvailabilityReport(ReportLayer):
             'border': 1,
             'bg_color': '#D3D3D3'
         })
-    
+
         worksheet.write_row('A1', headers, header_format)
-    
+
         row = 1
         for person in availability_data:
             worksheet.write(row, header_index["Signatur"], person["User ID"])
@@ -1850,7 +1900,8 @@ class AvailabilityReport(ReportLayer):
             worksheet.write(row, header_index["Telefontid (h)"], person["Telefon Tid"])
             worksheet.write(row, header_index["Samtalstid (h)"], person["Samtalstid"])
             worksheet.write(row, header_index["Väntetid (h)"], person["Väntetid"])
-            worksheet.write(row, header_index["Väntetid ingen match arbetsnivå (h)"], person["VäntetidIngenMatchArbetsnivå"])
+            worksheet.write(row, header_index["Väntetid ingen match arbetsnivå (h)"],
+                            person["VäntetidIngenMatchArbetsnivå"])
             worksheet.write(row, header_index["Blockeradtid (h)"], person["BlockeradTid"])
             worksheet.write(row, header_index["Total tillg.tid (h)"], person["Total tillg.tid"])
             worksheet.write(row, header_index["Tillgänglighet (%)"], person["Tillgänglighet"])
@@ -1858,24 +1909,24 @@ class AvailabilityReport(ReportLayer):
             worksheet.write(row, header_index["AHT (s)"], person["AHT"])
             worksheet.write(row, header_index["Genomsnitts RT (s)"], person["Genomsnitts RT"])
             worksheet.write(row, header_index["Genomsnitts Ebh (s)"], person["Genomsnitts Ebh"])
-    
+
             row += 1
-    
+
         worksheet.set_column('A:N', 40)
 
     def _create_activity_sheet(self, workbook, activity_data):
         worksheet = workbook.add_worksheet('Aktivitet')
-        headers = ["Signatur", "Datum", "Event", "StarttimePeriod", "EndtimePeriod", 
+        headers = ["Signatur", "Datum", "Event", "StarttimePeriod", "EndtimePeriod",
                    "Typ", "Cp", "Start", "Stop", "HT", "Arbetsnivå"]
 
         header_format = workbook.add_format({
-            'bold': True, 
-            'align': 'center', 
-            'valign': 'vcenter', 
-            'border': 1, 
+            'bold': True,
+            'align': 'center',
+            'valign': 'vcenter',
+            'border': 1,
             'bg_color': '#D3D3D3'
         })
-        
+
         worksheet.write_row('A1', headers, header_format)
 
         # Justera kolumnbredder efter behov
@@ -1892,22 +1943,23 @@ class AvailabilityReport(ReportLayer):
         row = 1
         for record in activity_data:
             data = [
-                record.get("User_id", ""), 
+                record.get("User_id", ""),
                 record.get("Date", "") if record.get("Date") else "",
-                record.get("Event", "") if record.get("Event") else "", 
-                record.get("StarttimePeriod", "") if record.get("StarttimePeriod") else "", 
-                record.get("EndtimePeriod", "") if record.get("EndtimePeriod") else "", 
-                record.get("Agent_status", ""), 
-                record.get("Cp", ""),  
-                record.get("Start", "") if record.get("Start") else "", 
-                record.get("Stop", "") if record.get("Stop") else "", 
+                record.get("Event", "") if record.get("Event") else "",
+                record.get("StarttimePeriod", "") if record.get("StarttimePeriod") else "",
+                record.get("EndtimePeriod", "") if record.get("EndtimePeriod") else "",
+                record.get("Agent_status", ""),
+                record.get("Cp", ""),
+                record.get("Start", "") if record.get("Start") else "",
+                record.get("Stop", "") if record.get("Stop") else "",
                 record.get("Ht", ""),
                 record.get("WorkLevel", "")
             ]
 
             worksheet.write_row(row, 0, data)
-            
+
             row += 1
+
 
 class AvailabilityMonthReport(AvailabilityReport):
     def __init__(self, name):
@@ -1919,7 +1971,7 @@ class AvailabilityMonthReport(AvailabilityReport):
         Availability_summary = AvailabilitySummary()
 
         period = params['period']
-        
+
         if '-' in period:  # Hela föregående månad (YYYYMMDD-YYYYMMDD)
             from_date, to_date = period.split('-')
             from_date_x = datetime.strptime(from_date, '%Y%m%d')
@@ -1957,7 +2009,7 @@ class AvailabilityMonthReport(AvailabilityReport):
                 # New
                 data = SNAPS_conf.generate_schedule_data_Filter_Away_Overlaps(**params)
 
-                #data_filter_duplicated_rows = SNAPS_conf.generate_schedule_data_Filter_Away_Overlaps(**params)
+                # data_filter_duplicated_rows = SNAPS_conf.generate_schedule_data_Filter_Away_Overlaps(**params)
 
                 schedule_rows: list[Type[ScheduleRow]] = []
                 availability_rows = len(data)
@@ -2004,7 +2056,7 @@ class AvailabilityMonthReport(AvailabilityReport):
                             logging.info(
                                 "Schedule rec with xId: " + str(s_row.xId) + " could not be imported!")
                             raise Exception("Schedule rec xId: " + str(s_row.xId) + "could not be imported! Import "
-                                                                                        "aborted", e.args)
+                                                                                    "aborted", e.args)
 
                     Availability_summary.GetShiftPerson(last_user_id).CalcWorkShiftSchedule()
                 elif availability_rows == 0:
@@ -2016,13 +2068,18 @@ class AvailabilityMonthReport(AvailabilityReport):
 
             for shift_date in Availability_summary.Shift_persons:
                 for work_shift in shift_date.Working_shifts:
-                    if(len(work_shift.Shift_schedules)>0):
-                        logging.info("UserID: "+shift_date.User_id+" "+work_shift.Work_shift_date.strftime("%Y-%m-%d")+", "+ str(len(work_shift.Shift_schedules))+" schedule recs, start: "+work_shift.Starttime.strftime("%Y-%m-%d %H:%M:%S")+" end: "+work_shift.Endtime.strftime("%Y-%m-%d %H:%M:%S"))
+                    if (len(work_shift.Shift_schedules) > 0):
+                        logging.info("UserID: " + shift_date.User_id + " " + work_shift.Work_shift_date.strftime(
+                            "%Y-%m-%d") + ", " + str(
+                            len(work_shift.Shift_schedules)) + " schedule recs, start: " + work_shift.Starttime.strftime(
+                            "%Y-%m-%d %H:%M:%S") + " end: " + work_shift.Endtime.strftime("%Y-%m-%d %H:%M:%S"))
                     else:
                         logging.info("UserID: " + shift_date.User_id + " " + work_shift.Work_shift_date.strftime(
                             "%Y-%m-%d") + ", " + str(len(work_shift.Shift_schedules)) + " schedule recs")
                     for sched_rec in work_shift.Shift_schedules:
-                        logging.info("Schedule rec, T: "+sched_rec.Type+" E: "+sched_rec.Event+", start: " + sched_rec.Starttime.strftime("%Y-%m-%d %H:%M:%S") + " end: " + sched_rec.Endtime.strftime("%Y-%m-%d %H:%M:%S"))
+                        logging.info(
+                            "Schedule rec, T: " + sched_rec.Type + " E: " + sched_rec.Event + ", start: " + sched_rec.Starttime.strftime(
+                                "%Y-%m-%d %H:%M:%S") + " end: " + sched_rec.Endtime.strftime("%Y-%m-%d %H:%M:%S"))
 
             CGINTERFACE_EXT_conf = self.calculations[0]
             # "Calculations": "Name": "CGINTERFACE_EXT","Class": "Availability"
@@ -2045,7 +2102,7 @@ class AvailabilityMonthReport(AvailabilityReport):
                     shift_person = Availability_summary.GetShiftPerson(e_row.User_id)
                     if shift_person is not None:
                         shift_person.AddEventRec(e_row)
-                    
+
                 except Exception as e:
                     logging.info(
                         "Event rec rec with User_id: " + s_row.User_id + " and Starttime: " + s_row.Starttime + " could not be imported!")
@@ -2053,22 +2110,25 @@ class AvailabilityMonthReport(AvailabilityReport):
                         "Event rec rec with User_id: " + s_row.User_id + " and Starttime: " + s_row.Starttime + " could not be imported! Import aborted",
                         e.args)
 
-            logging.info("Imported %s recs from base table: [cg_hist_agent_status]", str(Availability_summary.Imported_event_recs))
+            logging.info("Imported %s recs from base table: [cg_hist_agent_status]",
+                         str(Availability_summary.Imported_event_recs))
 
-            logging.info("Start process %s event recs to %s Schedule rows...", str(Availability_summary.Imported_event_recs), str(Availability_summary.Calculated_schedule_recs))
+            logging.info("Start process %s event recs to %s Schedule rows...",
+                         str(Availability_summary.Imported_event_recs),
+                         str(Availability_summary.Calculated_schedule_recs))
             error_recs = 0
-            exported_recs = 0 
+            exported_recs = 0
 
             for curr_person in Availability_summary.Shift_persons:
-                if(curr_person.User_id == "HALU01") :
+                if (curr_person.User_id == "HALU01"):
                     logging.info("Test")
                 curr_person.create_event_records_from_schedules(curr_person)
                 for curr_shift in curr_person.Working_shifts:
                     try:
                         logging.info("UserId: " + curr_person.User_id)
                         # Directly assign the result of safe_strptime, it's either a datetime or None
-                        work_shift_date = WorkingShift.safe_strptime(curr_shift.Work_shift_date, "%Y-%m-%d")                        
-                        if work_shift_date: 
+                        work_shift_date = WorkingShift.safe_strptime(curr_shift.Work_shift_date, "%Y-%m-%d")
+                        if work_shift_date:
                             logging.info("Shift date: " + work_shift_date.strftime("%Y-%m-%d"))
                         else:
                             logging.info("Shift date: Ogiltigt datum")
@@ -2081,9 +2141,11 @@ class AvailabilityMonthReport(AvailabilityReport):
                             endtime = WorkingShift.safe_strptime(curr_schedule.Endtime, "%Y-%m-%d %H:%M:%S")
 
                             if starttime and endtime:
-                                logging.info(f"Orig type: {curr_schedule.Orig_type} ({curr_schedule.Event}), Work time: {starttime.strftime('%H:%M:%S')} - {endtime.strftime('%H:%M:%S')}")
+                                logging.info(
+                                    f"Orig type: {curr_schedule.Orig_type} ({curr_schedule.Event}), Work time: {starttime.strftime('%H:%M:%S')} - {endtime.strftime('%H:%M:%S')}")
                             else:
-                                logging.info(f"Orig type: {curr_schedule.Orig_type} ({curr_schedule.Event}), Work time: Ogiltiga datum")
+                                logging.info(
+                                    f"Orig type: {curr_schedule.Orig_type} ({curr_schedule.Event}), Work time: Ogiltiga datum")
 
                         curr_shift.SummarizeEventRecs()
                     except Exception as e:
@@ -2091,22 +2153,25 @@ class AvailabilityMonthReport(AvailabilityReport):
 
             logging.info("loopat: varv")
             for curr_person in Availability_summary.Shift_persons:
-                for curr_shift in curr_person.Working_shifts: 
+                for curr_shift in curr_person.Working_shifts:
                     logging.info("UserId: " + curr_person.User_id)
-                    
+
                     work_shift_date = WorkingShift.safe_strptime(curr_shift.Work_shift_date, "%Y-%m-%d")
 
                     if work_shift_date:
                         logging.info("Shift date: " + work_shift_date.strftime("%Y-%m-%d"))
-                    else: 
-                        logging.info("Shift date: Ogiltigt datum") 
+                    else:
+                        logging.info("Shift date: Ogiltigt datum")
 
                     logging.info("Work time in sec: " + str(curr_shift.Schedule_work_time) + "!")
-                    logging.info("Phone calls: " + str(curr_shift.Phone_calls) + ", Availability: " + str(curr_shift.Availability_time) + ", outside onCall time: " + str(curr_shift.Call_time_outside_planned))
-                    
+                    logging.info("Phone calls: " + str(curr_shift.Phone_calls) + ", Availability: " + str(
+                        curr_shift.Availability_time) + ", outside onCall time: " + str(
+                        curr_shift.Call_time_outside_planned))
+
                     for key, value in curr_shift.Work_time.items():
-                        logging.info("Event type: " + key + " ht = " + str(value['ht']) + ", rt = " + str(value['rt']) + " in sec")
-            
+                        logging.info("Event type: " + key + " ht = " + str(value['ht']) + ", rt = " + str(
+                            value['rt']) + " in sec")
+
             all_availability_data = []
             start_date = datetime.strptime(params['start_date_time'], '%Y-%m-%d %H:%M:%S')
             end_date = datetime.strptime(params['end_date_time'], '%Y-%m-%d %H:%M:%S')
@@ -2116,7 +2181,7 @@ class AvailabilityMonthReport(AvailabilityReport):
                 availability_data = self.aggregate_data_month(Availability_summary.Shift_persons, specific_date)
                 all_availability_data.extend(availability_data)
                 current_date += timedelta(days=1)
-            
+
             report_path = self._generate_excel_report(availability_data)
         except Exception as e:
             logging.critical("An error occurred: %s", str(e), exc_info=True)
@@ -2124,61 +2189,67 @@ class AvailabilityMonthReport(AvailabilityReport):
             report_path = None
 
         return report_path
-            
+
     def aggregate_data_month(self, agents, specific_date):
-            aggregated_data = []
+        aggregated_data = []
 
-            for shift_person in agents:
-                filtered_workingshifts = [shift for shift in shift_person.Working_shifts 
-                           if shift.Work_shift_date == datetime.combine(specific_date, time(0, 0))]
-                
-                if (len(filtered_workingshifts) == 0 or any(shift.Starttime is None for shift in filtered_workingshifts) ): continue
+        for shift_person in agents:
+            filtered_workingshifts = [shift for shift in shift_person.Working_shifts
+                                      if shift.Work_shift_date == datetime.combine(specific_date, time(0, 0))]
 
-                for working_shift in filtered_workingshifts:
-                    total_active_work_hours, schedule_work = shift_person.calculate_active_time_with_breaks_and_overlap(shift_person)
-                    total_active_work_hours = float(total_active_work_hours.replace(',', '.'))
-                
-                    if(schedule_work == '0,00') : 
-                        continue
+            if (len(filtered_workingshifts) == 0 or any(
+                shift.Starttime is None for shift in filtered_workingshifts)): continue
 
-                    shift_date_str = working_shift.Work_shift_date.strftime("%Y-%m-%d")             
-                    waitTime = shift_person.calculate_time_status(working_shift.Event_recs, 'ready')
-                    waitTimeNoMatchWorkLevel = shift_person.calculate_time_status(working_shift.Event_recs, 'ready', True)
-                    callTime = shift_person.calculate_time_status(working_shift.Event_recs, 'onCall')
-                    blockedTime = shift_person.calculate_time_status(working_shift.Event_recs, 'paused')
-                    aht_seconds = shift_person.calculate_time_status_AHT(working_shift.Event_recs)
-                    total_tillgtid = (callTime + waitTime)
-                    availability = (total_tillgtid / total_active_work_hours) * 100 if total_active_work_hours > 0 else 0
-                    numberCalls = len([event for event in working_shift.Event_recs if event.Agent_status == 'onCall'])
-                    
-                    average_rt_hours = sum(event.Rt for event in working_shift.Event_recs if event.Agent_status == 'onCall') / numberCalls if numberCalls > 0 else 0
-                    average_rt = average_rt_hours
-                    
-                    average_ebh_hours = sum(event.Ht for event in working_shift.Event_recs if event.Agent_status == 'wrapup') / numberCalls if numberCalls > 0 else 0
-                    average_ebh = average_ebh_hours
+            for working_shift in filtered_workingshifts:
+                total_active_work_hours, schedule_work = shift_person.calculate_active_time_with_breaks_and_overlap(
+                    shift_person)
+                total_active_work_hours = float(total_active_work_hours.replace(',', '.'))
 
-                    shift_data = {
-                        "User ID": shift_person.User_id,
-                        "Shift Date": shift_date_str,
-                        "Arbetstimmar": str((working_shift.Schedule_work_time / 3600)).replace('.', ',') if '.' in str(schedule_work) else str(schedule_work),
-                        "Telefon Tid": shift_person.format_number_with_comma(total_active_work_hours),
-                        "Samtalstid": shift_person.format_number_with_comma(callTime),
-                        "Väntetid": shift_person.format_number_with_comma(waitTime),
-                        "VäntetidIngenMatchArbetsnivå": shift_person.format_number_with_comma(waitTimeNoMatchWorkLevel),
-                        "BlockeradTid": shift_person.format_number_with_comma(blockedTime),
-                        "Total tillg.tid": shift_person.format_number_with_comma(total_tillgtid),
-                        "Tillgänglighet": shift_person.format_number_with_comma(availability) + ' %',
-                        "Samtal": numberCalls,
-                        "AHT": shift_person.format_number_with_comma(aht_seconds),
-                        "Genomsnitts RT": shift_person.format_number_with_comma(average_rt),
-                        "Genomsnitts Ebh": shift_person.format_number_with_comma(average_ebh)
-                    }
+                if (schedule_work == '0,00'):
+                    continue
 
-                    aggregated_data.append(shift_data)
-                
-            sorted_data = sorted(aggregated_data, key=lambda x: float(x["Tillgänglighet"].replace(',', '.').replace('%', '')), reverse=True)
-            return sorted_data    
-    
+                shift_date_str = working_shift.Work_shift_date.strftime("%Y-%m-%d")
+                waitTime = shift_person.calculate_time_status(working_shift.Event_recs, 'ready')
+                waitTimeNoMatchWorkLevel = shift_person.calculate_time_status(working_shift.Event_recs, 'ready', True)
+                callTime = shift_person.calculate_time_status(working_shift.Event_recs, 'onCall')
+                blockedTime = shift_person.calculate_time_status(working_shift.Event_recs, 'paused')
+                aht_seconds = shift_person.calculate_time_status_AHT(working_shift.Event_recs)
+                total_tillgtid = (callTime + waitTime)
+                availability = (total_tillgtid / total_active_work_hours) * 100 if total_active_work_hours > 0 else 0
+                numberCalls = len([event for event in working_shift.Event_recs if event.Agent_status == 'onCall'])
+
+                average_rt_hours = sum(event.Rt for event in working_shift.Event_recs if
+                                       event.Agent_status == 'onCall') / numberCalls if numberCalls > 0 else 0
+                average_rt = average_rt_hours
+
+                average_ebh_hours = sum(event.Ht for event in working_shift.Event_recs if
+                                        event.Agent_status == 'wrapup') / numberCalls if numberCalls > 0 else 0
+                average_ebh = average_ebh_hours
+
+                shift_data = {
+                    "User ID": shift_person.User_id,
+                    "Shift Date": shift_date_str,
+                    "Arbetstimmar": str((working_shift.Schedule_work_time / 3600)).replace('.', ',') if '.' in str(
+                        schedule_work) else str(schedule_work),
+                    "Telefon Tid": shift_person.format_number_with_comma(total_active_work_hours),
+                    "Samtalstid": shift_person.format_number_with_comma(callTime),
+                    "Väntetid": shift_person.format_number_with_comma(waitTime),
+                    "VäntetidIngenMatchArbetsnivå": shift_person.format_number_with_comma(waitTimeNoMatchWorkLevel),
+                    "BlockeradTid": shift_person.format_number_with_comma(blockedTime),
+                    "Total tillg.tid": shift_person.format_number_with_comma(total_tillgtid),
+                    "Tillgänglighet": shift_person.format_number_with_comma(availability) + ' %',
+                    "Samtal": numberCalls,
+                    "AHT": shift_person.format_number_with_comma(aht_seconds),
+                    "Genomsnitts RT": shift_person.format_number_with_comma(average_rt),
+                    "Genomsnitts Ebh": shift_person.format_number_with_comma(average_ebh)
+                }
+
+                aggregated_data.append(shift_data)
+
+        sorted_data = sorted(aggregated_data,
+                             key=lambda x: float(x["Tillgänglighet"].replace(',', '.').replace('%', '')), reverse=True)
+        return sorted_data
+
     def _generate_excel_report(self, availability_data, report_date):
         if not isinstance(report_date, datetime):
             logging.error(f"Invalid report_date: {report_date}")
@@ -2206,7 +2277,7 @@ class AvailabilityMonthReport(AvailabilityReport):
 
         logging.info(f"Report generated successfully: {full_path}")
         return full_path
-    
+
     def _create_agent_sheet(self, workbook, agent_data, agent_name):
         worksheet = workbook.add_worksheet(agent_name)
         headers = [
@@ -2337,4 +2408,4 @@ class SergelStatisticsReport(ReportLayer):
             f.write(h)
             f.write(t)
             f.close()
-        return self.output_file        
+        return self.output_file

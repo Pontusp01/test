@@ -158,6 +158,7 @@ class AceDebitingSergel(CalculationLayer):
                 self.test_now = datetime.strptime(calc_config['TestNow'], '%Y-%m-%d %H:%M:%S')
 
     def generate_data(self, **kwargs):
+        delayStart = 0
         start_date = None
         end_date = None
         tariff_class = None
@@ -187,6 +188,8 @@ class AceDebitingSergel(CalculationLayer):
                 sergel_exp_row = value
             elif key == 'release_types':
                 release_type_list = value
+            elif key == 'DelayStartHour':
+                delayStart = value
 
         where = ""
         sql = ""
@@ -216,11 +219,10 @@ class AceDebitingSergel(CalculationLayer):
         else:
             now = datetime.now()
             # beginDate = now + timedelta(days=-7)  # (days=-136)  # (days=-7) # 14/1 -> 31/8 = 136
-            endDate = now + timedelta(hours=-3)  # (days=-130, hours=-2)  #
-        # s1 = beginDate.strftime("%Y-%m-%d %H:%M:%S")
-        # print("Begin date:", s1)
-        s1 = endDate.strftime("%Y-%m-%d %H:%M:%S")
-        # print("End date:", s1)
+            endDate = now + timedelta(hours=-delayStart)  # (days=-130, hours=-2)  # default delayStart=-2
+
+        # print("Begin date:", beginDate.strftime("%Y-%m-%d %H:%M:%S"))
+        # print("End date:", endDate.strftime("%Y-%m-%d %H:%M:%S"))
 
         sql = "select count(*) as antal FROM [CGINTERFACE_EXT].[dbo].[cg_hist_contact]"
 
