@@ -2350,6 +2350,7 @@ class SergelStatisticsReport(ReportLayer):
         header = ""
         if len(data) > 0:
 
+            t = "1"
             h = ""
             t = ""
 
