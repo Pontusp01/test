@@ -355,7 +355,7 @@ class AceDebitingSergel(CalculationLayer):
         sql += "("
         sql += "(c.entrance_escpoint like '118%' and c.contact_source_type='ivr' and c.release_type in ('release','transferedOutbound'" + sReleaseT + ") and c.contact_established_time is not null)"
         sql += "or "
-        sql += "(c.entrance_escpoint like 'KS %' and c.contact_source_type='ivr' and c.release_type in ('release','transferedOutbound') and c.contact_established_time is not null) "
+        sql += "(c.entrance_escpoint like 'KS %' and c.contact_source_type='ivr' and c.release_type in ('release','transferedOutbound'" + sReleaseT + ") and c.contact_established_time is not null) "
         sql += "or "
         sql += "(c.contact_source_type='callback' and c.errand_id= '114' and c.release_type ='release' and c.feedback ='endContact' and c.target_domain='dynvackningcb') "
         sql += "or "
