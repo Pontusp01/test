@@ -5,7 +5,7 @@
       "DebugLevel": "DEBUG",
       "Logfile": "log/dynavaTest.txt",
       "Rotation": "",
-      "OutputPath": "reports/AceDeb/Export",
+      "OutputPath": "reports",
       "WebhandlerModule":"dynavawh",
       "WebhandlerClass": "DynavaWebHandler",
       "WebRoot": "web",

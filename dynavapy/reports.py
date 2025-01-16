@@ -1046,24 +1046,24 @@ class AceDebitingReport(ReportLayer):
         x_netwIdCno = ""
         x_netwIdTno = ""
         p_lists = self.price_lists[0]
-        tariff_list = p_lists['TariffClass']
+        price_list = p_lists['PriceTable']
         try:
-            x_man_price = tariff_list[sergel_row.B_no_tariff_class][CallPriceCalcType.MANUAL.name.lower()]  # [0]
-            x_fixed_price = tariff_list[sergel_row.B_no_tariff_class][CallPriceCalcType.FIXED.name.lower()]  # [1]
-            x_start_price = tariff_list[sergel_row.B_no_tariff_class][CallPriceCalcType.START.name.lower()]  # [2]
-            x_min_price = tariff_list[sergel_row.B_no_tariff_class][CallPriceCalcType.MIN.name.lower()]  # [3]
-            x_max_price = tariff_list[sergel_row.B_no_tariff_class][CallPriceCalcType.MAX.name.lower()]  # [4]
-            x_time_price = tariff_list[sergel_row.B_no_tariff_class][CallPriceCalcType.TIME.name.lower()]  # [5]
-            x_diff_tariff = tariff_list[sergel_row.B_no_tariff_class][CallPriceCalcType.DIFF_TARIFF.name.lower()]  # [6]
-            x_presystem_price = tariff_list[sergel_row.B_no_tariff_class][
+            x_man_price = price_list[sergel_row.B_no_price_list][CallPriceCalcType.MANUAL.name.lower()]  # [0]
+            x_fixed_price = price_list[sergel_row.B_no_price_list][CallPriceCalcType.FIXED.name.lower()]  # [1]
+            x_start_price = price_list[sergel_row.B_no_price_list][CallPriceCalcType.START.name.lower()]  # [2]
+            x_min_price = price_list[sergel_row.B_no_price_list][CallPriceCalcType.MIN.name.lower()]  # [3]
+            x_max_price = price_list[sergel_row.B_no_price_list][CallPriceCalcType.MAX.name.lower()]  # [4]
+            x_time_price = price_list[sergel_row.B_no_price_list][CallPriceCalcType.TIME.name.lower()]  # [5]
+            x_diff_tariff = price_list[sergel_row.B_no_price_list][CallPriceCalcType.DIFF_TARIFF.name.lower()]  # [6]
+            x_presystem_price = price_list[sergel_row.B_no_price_list][
                 CallPriceCalcType.PRESYSTEM.name.lower()]  # [7]
         except KeyError as ke:
             logging.info(
-                "Key does not exist in the pricelist tariffclass! B_no tariff: " + sergel_row.B_no_tariff_class +
+                "Key does not exist in the pricelist! B_no price_list: " + sergel_row.B_no_price_list +
                 " and B_no = " + sergel_row.B_no + " in call rowId: " + str(sergel_row.get_row_id()))
             raise Exception(ke)
         except Exception as e:
-            logging.info("Something went wrong when fetching pricelist tariffclass for call rowId: " +
+            logging.info("Something went wrong when fetching pricelist for call rowId: " +
                          str(sergel_row.get_row_id()), exc_info=True)
             raise Exception(e)
 
@@ -1242,8 +1242,8 @@ class AceDebitingReport(ReportLayer):
                 sergel_row.Tariff_class = "035"
                 sergel_row.OpIdA = sergel_row.NetwIdAno
                 sergel_row.OpIdB = sergel_row.NetwIdBno
-                logging.info("Found no pricelist tariffclass for B no: %s and B no tariff: %s in call rowId: %s"
-                             , sergel_row.B_no, sergel_row.B_no_tariff_class, str(sergel_row.get_row_id()))
+                logging.info("Found no pricelist for B no: %s and B no price list: %s in call rowId: %s"
+                             , sergel_row.B_no, sergel_row.B_no_price_list, str(sergel_row.get_row_id()))
 
 
 class CalloutsReport(ReportLayer):
@@ -2350,6 +2350,7 @@ class SergelStatisticsReport(ReportLayer):
         header = ""
         if len(data) > 0:
 
+            t = "1"
             h = ""
             t = ""
 

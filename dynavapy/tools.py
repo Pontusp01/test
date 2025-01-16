@@ -77,17 +77,17 @@ class SergelRow:
         self._b_no = imp_b_no
         match imp_b_no:
             case '118888':
-                self._b_no_tariff_class = '118118'
+                self._b_no_price_list = '118118'
             case '118999':
-                self._b_no_tariff_class = '118118'
+                self._b_no_price_list = '118118'
             case '118116':
-                self._b_no_tariff_class = '118118'
+                self._b_no_price_list = '118118'
             case '118101':
-                self._b_no_tariff_class = '118100'
+                self._b_no_price_list = '118100'
             case '118117':
-                self._b_no_tariff_class = '118229'
+                self._b_no_price_list = '118229'
             case default:
-                self._b_no_tariff_class = imp_b_no
+                self._b_no_price_list = imp_b_no
 
         self._c_no = None
         self._operator_name = None
@@ -305,8 +305,8 @@ class SergelRow:
         return self._b_no_orig
 
     @property
-    def B_no_tariff_class(self):
-        return self._b_no_tariff_class
+    def B_no_price_list(self):
+        return self._b_no_price_list
 
     @property
     def B_no(self):
