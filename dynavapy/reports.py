@@ -911,8 +911,8 @@ class AceDebitingReport(ReportLayer):
                     try:
                         next_rec_nr += 1
                         last_row_id = s_row.get_row_id()
-                        alpha = len(str(s_row.get_call_tag())) - 8
-                        t1 = str(s_row.get_call_tag())[alpha:]  # 1006081709 -> 06081709
+                        alpha = len(str(s_row.get_call_tag())) - 7
+                        t1 = "0" + str(s_row.get_call_tag())[alpha:]  # 1006081709 -> 06081709
                         t1 += str(next_rec_nr).zfill(10)
                         t1 += ES
                         t1 += deb_cred
