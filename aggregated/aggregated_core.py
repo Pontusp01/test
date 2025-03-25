@@ -133,7 +133,7 @@ class AggregatedApplication:
             sql += cn_table_name
             sql += " ORDER BY id"
         else:
-            sql += cn_table_name + " WHERE id <= 28501182"
+            sql += cn_table_name
             sql += " ORDER BY id"
 
         cnList = self.DatabaseSource.select(sql)
@@ -143,6 +143,8 @@ class AggregatedApplication:
         for r in cnList:
             unique_id = r['id']
             logging.debug(str(unique_id))
+
+            virtual_calls = []
 
             # CN
 
@@ -200,8 +202,15 @@ class AggregatedApplication:
 
                 stat_rec_count += 1
 
-                if stat_xService_group is None and (ty['type'] == 4 and ty['object_type'] == 512):
-                    stat_xService_group = ty['type_id']
+                if stat_xService_group is None:
+                    if (ty['type'] == 4 and ty['object_type'] == 512):
+                        stat_xService_group = ty['type_id']
+                else:
+                    if ty['object_type'] == 512 and stat_xService_group != ty['type_id']:
+                        # new virtual call
+                        v = {}
+                        v['xService_group'] = ty['type_id']
+                        virtual_calls.append(v)
 
                 if stat_start is None and ty['type'] == 4 and ty['object_type'] == 512:
                     stat_start = ty['time_stamp']
@@ -345,6 +354,9 @@ class AggregatedApplication:
 
 
             self.DatabaseTarget.insert(sql)
+
+            if len(virtual_calls) > 0:
+                logging.info("Virtual calls found: " + len(virtual_calls) + " " + virtual_calls)
 
             
 
