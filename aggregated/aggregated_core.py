@@ -183,46 +183,71 @@ class AggregatedApplication:
             stat_call = None
             stat_abort = None
             stat_answered = None
+            stat_qualCode = None
+            stat_xCall_qual = None
             stat_ab = None
             stat_end = None
             stat_start_clerical = None
             stat_end_clerical = None
+            stat_transf_ext = None
+            stat_transf_int = None
             stat_at_call_break = None
+
+            stat_rec_count = 0
+            stat_abort_rec_count = None
 
             for ty in tySelection:
 
-                if stat_xService_group is None and ty['object_type'] == 512:
+                stat_rec_count += 1
+
+                if stat_xService_group is None and (ty['type'] == 4 and ty['object_type'] == 512):
                     stat_xService_group = ty['type_id']
 
-                if stat_xAgent is None and ty['object_type'] == 4096 and ty['type'] == 9:
-                    stat_xAgent = ty['type_id']
-
-                if stat_start is None and ty['type'] == 4:
+                if stat_start is None and ty['type'] == 4 and ty['object_type'] == 512:
                     stat_start = ty['time_stamp']
+
+                if stat_xAgent is None and ty['type'] == 6 and ty['object_type'] == 4096:
+                    stat_xAgent = ty['type_id']
                 
                 if stat_call is None and ty['type'] == 8:
                     stat_call = ty['time_stamp']
 
-                if stat_abort is None and (ty['type'] == 5 or ty['type'] == 6 or ty['type'] == 8 or ty['type'] == 13):
-                    stat_abort = ty['time_stamp']
-
                 if stat_answered is None and ty['type'] == 9:
                     stat_answered = ty['time_stamp']
 
-                if stat_ab is None and ty['type'] == 15:
-                    stat_ab = ty['time_stamp']
-                
-                if stat_end is None and (ty['type'] == 28 or ty['type'] == 13):
+                if stat_qualCode is None and ty['type'] == 12 and ty['object_type'] == 131072:
+                    stat_qualCode = ty['time_stamp']
+                    stat_xCall_qual = ty['type_id']
+
+                if stat_end is None and ty['type'] == 13:
                     stat_end = ty['time_stamp']
 
+                if stat_transf_ext is None and ty['type'] == 14:
+                    stat_transf_ext = ty['time_stamp']
+
+                if stat_ab is None and ty['type'] == 15:
+                    stat_ab = ty['time_stamp']
+
+                if stat_abort is None and (ty['type'] == 4 or ty['type'] == 5 or ty['type'] == 6 or ty['type'] == 8 or ty['type'] == 13):
+                    stat_abort = ty['time_stamp']
+                    stat_abort_rec_count = stat_rec_count
+                
                 if stat_start_clerical is None and ty['type'] == 28:
                     stat_start_clerical = ty['time_stamp']
 
                 if stat_end_clerical is None and ty['type'] == 29:
                     stat_end_clerical = ty['time_stamp']
 
+                if stat_transf_int is None and ty['type'] == 71 and ty['object_type'] == 32768:
+                    stat_transf_int = ty['time_stamp']
+
                 if stat_at_call_break is None and ty['type'] == 13:
                     stat_at_call_break = 1
+
+            # check if stat_abort is valid (needs to be last record)
+            if stat_abort is not None:
+                if stat_abort_rec_count != stat_rec_count:
+                    stat_abort = None
 
 
             # AT
@@ -234,11 +259,33 @@ class AggregatedApplication:
             atSelection = self.DatabaseSource.select(sql)
 
             stat_call_break = None
+            stat_B_number = None
+            stat_at_data = ""
+            stat_at_label = ""
 
             for at in atSelection:
+                
                 if stat_call_break is None and at['activity_type'] == 13 and stat_at_call_break == 1:
                     stat_call_break = at['code']
 
+                if stat_B_number is None and at['activity_type'] == 14:
+                    stat_B_number = at['data']
+
+                if at['activity_type'] == 17:
+                    if stat_at_data != "":
+                        stat_at_data += ";"
+                    stat_at_data += at['data']
+
+                    if stat_at_label != "":
+                        stat_at_label += ";"
+                    stat_at_label += at['label']
+
+
+            if stat_at_data == "":
+                stat_at_data = None
+
+            if stat_at_label == "":
+                stat_at_label = None
 
             # READY - INSERT RECORD
 
@@ -251,6 +298,7 @@ class AggregatedApplication:
             sql += "cn_call_num,"
             sql += "xService_group,"
             sql += "xAgent,"
+            sql += "xCall_qual,"
             sql += "ty_start,"
             sql += "ty_call,"
             sql += "ty_abort,"
@@ -259,7 +307,13 @@ class AggregatedApplication:
             sql += "ty_end,"
             sql += "ty_start_clerical,"
             sql += "ty_end_clerical,"
-            sql += "at_call_break"
+            sql += "ty_QualCode,"
+            sql += "ty_transf_ext,"
+            sql += "ty_transf_int,"
+            sql += "at_call_break,"
+            sql += "at_data,"
+            sql += "at_label,"
+            sql += "B_number"
             sql += ") VALUES ("
 
             sql += "NULL,"
@@ -269,6 +323,7 @@ class AggregatedApplication:
             sql += makeStr(stat_call_num) + ","
             sql += makeStr(stat_xService_group) + ","
             sql += makeStr(stat_xAgent) + ","
+            sql += makeStr(stat_xCall_qual) + ","
             sql += makeStr(stat_start) + ","
             sql += makeStr(stat_call) + ","
             sql += makeStr(stat_abort) + ","
@@ -277,7 +332,13 @@ class AggregatedApplication:
             sql += makeStr(stat_end) + ","
             sql += makeStr(stat_start_clerical) + ","
             sql += makeStr(stat_end_clerical) + ","
-            sql += makeStr(stat_call_break)
+            sql += makeStr(stat_qualCode) + ","
+            sql += makeStr(stat_transf_ext) + ","
+            sql += makeStr(stat_transf_int) + ","
+            sql += makeStr(stat_call_break) + ","
+            sql += makeStr(stat_at_data) + ","
+            sql += makeStr(stat_at_label) + ","
+            sql += makeStr(stat_B_number)
             sql += ")"
 
             logging.info(sql)
