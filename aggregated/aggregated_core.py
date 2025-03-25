@@ -1,6 +1,17 @@
 import pyodbc
 import logging
 
+def makeStr(v):
+    if v is None:
+        return "NULL"
+    else:
+        if isinstance(v, int):
+            return str(v)
+        if isinstance(v, float):
+            return str(v)
+        
+        return "'" + str(v) + "'"
+
 
 class MSSQLDBConnection:
     def __init__(self, driver, host, user, password, database, extra):
@@ -113,14 +124,27 @@ class AggregatedApplication:
         logging.info("Application running")
 
         cn_table_name = "cdr_cn_act"
+        ty_table_name = "cdr_ty_act"
+        at_table_name = "cdr_at_act"
 
-        cnList = self.DatabaseSource.select("SELECT DISTINCT(id) FROM " + cn_table_name + " ORDER BY id")
+        sql = "SELECT DISTINCT(id) FROM "
+
+        if "Date" in self.config:
+            sql += cn_table_name
+            sql += " ORDER BY id"
+        else:
+            sql += cn_table_name + " WHERE id <= 28501182"
+            sql += " ORDER BY id"
+
+        cnList = self.DatabaseSource.select(sql)
 
         logging.info("CNs found: " + str(len(cnList)))
 
         for r in cnList:
             unique_id = r['id']
             logging.debug(str(unique_id))
+
+            # CN
 
             sql = "SELECT id, arrive_seq, "
             sql += "convert(datetime, time_stamp at time zone 'Greenwich Standard Time' at time zone 'Central European Standard Time') as time_stamp,"
@@ -142,7 +166,130 @@ class AggregatedApplication:
                 if stat_call_num is None and cn['caller_num'] is not None:
                     stat_call_num = cn["caller_num"]
                 
-            logging.info("stat_call_id = " + str(stat_call_id))
+            # logging.info("stat_call_id = " + str(stat_call_id))
+
+            # TY
+
+            sql = "SELECT id, arrive_seq, "
+            sql += "convert(datetime, time_stamp at time zone 'Greenwich Standard Time' at time zone 'Central European Standard Time') as time_stamp,"
+            sql += "type, type_id, object_type FROM " + ty_table_name + " WHERE id = " + str(unique_id) + " ORDER BY arrive_seq"
+
+            tySelection = self.DatabaseSource.select(sql)
+
+            stat_ty_time_stamp = None
+            stat_xService_group = None
+            stat_xAgent = None
+            stat_start = None
+            stat_call = None
+            stat_abort = None
+            stat_answered = None
+            stat_ab = None
+            stat_end = None
+            stat_start_clerical = None
+            stat_end_clerical = None
+            stat_at_call_break = None
+
+            for ty in tySelection:
+
+                if stat_xService_group is None and ty['object_type'] == 512:
+                    stat_xService_group = ty['type_id']
+
+                if stat_xAgent is None and ty['object_type'] == 4096 and ty['type'] == 9:
+                    stat_xAgent = ty['type_id']
+
+                if stat_start is None and ty['type'] == 4:
+                    stat_start = ty['time_stamp']
+                
+                if stat_call is None and ty['type'] == 8:
+                    stat_call = ty['time_stamp']
+
+                if stat_abort is None and (ty['type'] == 5 or ty['type'] == 6 or ty['type'] == 8 or ty['type'] == 13):
+                    stat_abort = ty['time_stamp']
+
+                if stat_answered is None and ty['type'] == 9:
+                    stat_answered = ty['time_stamp']
+
+                if stat_ab is None and ty['type'] == 15:
+                    stat_ab = ty['time_stamp']
+                
+                if stat_end is None and (ty['type'] == 28 or ty['type'] == 13):
+                    stat_end = ty['time_stamp']
+
+                if stat_start_clerical is None and ty['type'] == 28:
+                    stat_start_clerical = ty['time_stamp']
+
+                if stat_end_clerical is None and ty['type'] == 29:
+                    stat_end_clerical = ty['time_stamp']
+
+                if stat_at_call_break is None and ty['type'] == 13:
+                    stat_at_call_break = 1
+
+
+            # AT
+
+            sql = "SELECT id, arrive_seq, "
+            sql += "convert(datetime, time_stamp at time zone 'Greenwich Standard Time' at time zone 'Central European Standard Time') as time_stamp,"
+            sql += "activity_type, code, label, data FROM " + at_table_name + " WHERE id = " + str(unique_id) + " ORDER BY arrive_seq"
+
+            atSelection = self.DatabaseSource.select(sql)
+
+            stat_call_break = None
+
+            for at in atSelection:
+                if stat_call_break is None and at['activity_type'] == 13 and stat_at_call_break == 1:
+                    stat_call_break = at['code']
+
+
+            # READY - INSERT RECORD
+
+            sql = "INSERT INTO call_statistic ("
+            
+            sql += "xID,"
+            sql += "seq_id,"
+            sql += "cn_call_start,"
+            sql += "cn_call_id,"
+            sql += "cn_call_num,"
+            sql += "xService_group,"
+            sql += "xAgent,"
+            sql += "ty_start,"
+            sql += "ty_call,"
+            sql += "ty_abort,"
+            sql += "ty_answered,"
+            sql += "ty_ab,"
+            sql += "ty_end,"
+            sql += "ty_start_clerical,"
+            sql += "ty_end_clerical,"
+            sql += "at_call_break"
+            sql += ") VALUES ("
+
+            sql += "NULL,"
+            sql += makeStr(unique_id) + ","
+            sql += makeStr(stat_time_stamp) + ","
+            sql += makeStr(stat_call_id) + ","
+            sql += makeStr(stat_call_num) + ","
+            sql += makeStr(stat_xService_group) + ","
+            sql += makeStr(stat_xAgent) + ","
+            sql += makeStr(stat_start) + ","
+            sql += makeStr(stat_call) + ","
+            sql += makeStr(stat_abort) + ","
+            sql += makeStr(stat_answered) + ","
+            sql += makeStr(stat_ab) + ","
+            sql += makeStr(stat_end) + ","
+            sql += makeStr(stat_start_clerical) + ","
+            sql += makeStr(stat_end_clerical) + ","
+            sql += makeStr(stat_call_break)
+            sql += ")"
+
+            logging.info(sql)
+
+
+            self.DatabaseTarget.insert(sql)
+
+            
+
+
+
+
 
 
     
