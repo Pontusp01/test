@@ -127,14 +127,13 @@ class AggregatedApplication:
         ty_table_name = "cdr_ty_act"
         at_table_name = "cdr_at_act"
 
-        sql = "SELECT DISTINCT(id) FROM "
-
         if "Date" in self.config:
-            sql += cn_table_name
-            sql += " ORDER BY id"
-        else:
-            sql += cn_table_name
-            sql += " ORDER BY id"
+            cn_table_name = "cdr_cn_" + self.config['Date'] + "_act"
+            ty_table_name = "cdr_ty_" + self.config['Date'] + "_act"
+            at_table_name = "cdr_at_" + self.config['Date'] + "_act"
+
+
+        sql = "SELECT DISTINCT(id) FROM " + cn_table_name + " ORDER BY id"
 
         cnList = self.DatabaseSource.select(sql)
 
@@ -142,7 +141,6 @@ class AggregatedApplication:
 
         for r in cnList:
             unique_id = r['id']
-            logging.debug(str(unique_id))
 
             virtual_calls = []
 
