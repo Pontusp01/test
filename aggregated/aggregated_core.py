@@ -140,6 +140,25 @@ class MSSQLDBConnection:
             self.cursor.close()
 
         return result
+    
+    def getUniqueNr(self):
+
+        result = 0
+        try:
+            self.cursor = self.connection.cursor()
+            self.cursor.execute('SET NOCOUNT ON; exec Get_unique')
+            result = self.cursor.fetchone()[0]
+            # result = self.cursor.fetchall()
+            self.cursor.commit()
+        except Exception as e:
+            # logging.critical("SQL insert did not work. SQL: " + sql)
+            result = -99
+            raise Exception("SQL insert did not work. SQL: " + sql, e.args)
+        finally:
+            self.cursor.close()
+
+        return result
+
 
     def close(self):
         # if self.cursor is not None:
@@ -275,9 +294,10 @@ class AggregatedApplication:
 
                 stat_rec_count += 1
 
-                if (ty['type'] == 4 and ty['object_type'] == 512):
+                if (ty['type'] == 4 and ty['object_type'] == 512 and ty['type_id'] != 1):
                     if current_call is None:
                         current_call = CallStatisticsRecord()
+                        current_call.setValue('xID', self.DatabaseTarget.getUniqueNr())
                         current_call.setValue('seq_id', unique_id)
                         current_call.setValue('cn_call_start', stat_time_stamp)
                         current_call.setValue('cn_call_id', stat_call_id)
@@ -289,6 +309,7 @@ class AggregatedApplication:
                         if ty['type_id'] != current_call.getValue('xService_group'):
                             # new virtual call
                             current_call = CallStatisticsRecord()
+                            current_call.setValue('xID', self.DatabaseTarget.getUniqueNr())
                             current_call.setValue('seq_id', unique_id)
                             current_call.setValue('cn_call_start', stat_time_stamp)
                             current_call.setValue('cn_call_id', stat_call_id)
@@ -315,6 +336,10 @@ class AggregatedApplication:
                     if ty['type'] == 13:
                         current_call.setValue('ty_end', ty['time_stamp'])
                         stat_at_call_break = 1
+
+                    if ty['type'] == 4 and ty['object_type'] == 512 and ty['type_id'] == 1:
+                        current_call.setValue('ty_end', ty['time_stamp'])
+                        break
 
                     if ty['type'] == 14:
                         current_call.setValue('ty_transf_ext', ty['time_stamp'])
