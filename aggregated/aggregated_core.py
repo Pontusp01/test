@@ -1,16 +1,78 @@
 import pyodbc
 import logging
 
-def makeStr(v):
-    if v is None:
-        return "NULL"
-    else:
-        if isinstance(v, int):
-            return str(v)
-        if isinstance(v, float):
-            return str(v)
+
+
+class AbstractDBRecord:
+    def __init__(self, table_name):
+        self.fields = {}
+        self.table_name = table_name;
+
+    def addField(self, name):
+        self.fields[name] = None
+
+    def getValue(self, name):
+        return self.fields[name]
+    
+    def setValue(self, name, value):
+        self.fields[name] = value
+
+    def makeStr(self, v):
+        if v is None:
+            return "NULL"
+        else:
+            if isinstance(v, int):
+                return str(v)
+            if isinstance(v, float):
+                return str(v)
         
-        return "'" + str(v) + "'"
+            return "'" + str(v) + "'"
+
+
+    def insert(self, dbConnection):
+        sql = "INSERT INTO " + self.table_name + "("
+
+        fieldStr = ""
+        valueStr = ""
+        for key in self.fields:
+            if fieldStr != "":
+                fieldStr += ","
+            fieldStr += key
+            if valueStr != "":
+                valueStr += ","    
+            valueStr += self.makeStr(self.fields[key])
+
+        sql += fieldStr + ") VALUES (" + valueStr + ")"
+        
+        dbConnection.insert(sql)
+
+
+class CallStatisticsRecord(AbstractDBRecord):
+    def __init__(self):
+        super().__init__('call_statistic')
+        self.addField('xID')
+        self.addField('seq_id')
+        self.addField('cn_call_start')
+        self.addField('cn_call_id')
+        self.addField('cn_call_num')
+        self.addField('xService_group')
+        self.addField('xAgent')
+        self.addField('ty_start')
+        self.addField('ty_call')
+        self.addField('ty_abort')
+        self.addField('ty_answered')
+        self.addField('ty_ab')
+        self.addField('ty_end')
+        self.addField('ty_start_clerical')
+        self.addField('ty_end_clerical')
+        self.addField('at_call_break')
+        self.addField('xCall_qual')
+        self.addField('ty_QualCode')
+        self.addField('ty_transf_ext')
+        self.addField('ty_transf_int')
+        self.addField('at_data')
+        self.addField('at_label')
+        self.addField('B_number')
 
 
 class MSSQLDBConnection:
@@ -99,6 +161,11 @@ class AggregatedApplication:
 
         logging.basicConfig(format=log_format, level=dbg_level, encoding='utf-8')
 
+    def close(self):
+        logging.info("Application closing...")
+        self.DatabaseSource.close()
+        self.DatabaseTarget.close()
+        logging.info("Application closed")
 
     def setup(self):
 
@@ -123,6 +190,9 @@ class AggregatedApplication:
     def run(self):
         logging.info("Application running")
 
+        recordCount = 0
+        cnCount = 0
+
         cn_table_name = "cdr_cn_act"
         ty_table_name = "cdr_ty_act"
         at_table_name = "cdr_at_act"
@@ -141,6 +211,10 @@ class AggregatedApplication:
 
         for r in cnList:
             unique_id = r['id']
+            cnCount += 1
+
+            if cnCount % 1000 == 0:
+                logging.info("Processed CNs: " + str(cnCount) + " (" + str(len(cnList)) + ")")
 
             virtual_calls = []
 
@@ -176,7 +250,6 @@ class AggregatedApplication:
 
             tySelection = self.DatabaseSource.select(sql)
 
-            stat_ty_time_stamp = None
             stat_xService_group = None
             stat_xAgent = None
             stat_start = None
@@ -196,65 +269,77 @@ class AggregatedApplication:
             stat_rec_count = 0
             stat_abort_rec_count = None
 
+            current_call = None
+
             for ty in tySelection:
 
                 stat_rec_count += 1
 
-                if stat_xService_group is None:
-                    if (ty['type'] == 4 and ty['object_type'] == 512):
-                        stat_xService_group = ty['type_id']
-                else:
-                    if ty['object_type'] == 512 and stat_xService_group != ty['type_id']:
-                        # new virtual call
-                        v = {}
-                        v['xService_group'] = ty['type_id']
-                        virtual_calls.append(v)
+                if (ty['type'] == 4 and ty['object_type'] == 512):
+                    if current_call is None:
+                        current_call = CallStatisticsRecord()
+                        current_call.setValue('seq_id', unique_id)
+                        current_call.setValue('cn_call_start', stat_time_stamp)
+                        current_call.setValue('cn_call_id', stat_call_id)
+                        current_call.setValue('cn_call_num', stat_call_num)
+                        current_call.setValue('xService_group', ty['type_id'])
+                        current_call.setValue('ty_start', ty['time_stamp'])
+                        virtual_calls.append(current_call)
+                    else:
+                        if ty['type_id'] != current_call.getValue('xService_group'):
+                            # new virtual call
+                            current_call = CallStatisticsRecord()
+                            current_call.setValue('seq_id', unique_id)
+                            current_call.setValue('cn_call_start', stat_time_stamp)
+                            current_call.setValue('cn_call_id', stat_call_id)
+                            current_call.setValue('cn_call_num', stat_call_num)
+                            current_call.setValue('xService_group', ty['type_id'])
+                            current_call.setValue('ty_start', ty['time_stamp'])
+                            virtual_calls.append(current_call)
 
-                if stat_start is None and ty['type'] == 4 and ty['object_type'] == 512:
-                    stat_start = ty['time_stamp']
+                if current_call is not None:
 
-                if stat_xAgent is None and ty['type'] == 6 and ty['object_type'] == 4096:
-                    stat_xAgent = ty['type_id']
+                    if ty['type'] == 6 and ty['object_type'] == 4096:
+                        current_call.setValue('xAgent', ty['type_id'])
                 
-                if stat_call is None and ty['type'] == 8:
-                    stat_call = ty['time_stamp']
+                    if ty['type'] == 8:
+                        current_call.setValue('ty_call', ty['time_stamp'])
 
-                if stat_answered is None and ty['type'] == 9:
-                    stat_answered = ty['time_stamp']
+                    if ty['type'] == 9:
+                        current_call.setValue('ty_answered', ty['time_stamp'])
 
-                if stat_qualCode is None and ty['type'] == 12 and ty['object_type'] == 131072:
-                    stat_qualCode = ty['time_stamp']
-                    stat_xCall_qual = ty['type_id']
+                    if ty['type'] == 12 and ty['object_type'] == 131072:
+                        current_call.setValue('ty_QualCode', ty['time_stamp'])
+                        current_call.setValue('xCall_qual', ty['type_id'])
 
-                if stat_end is None and ty['type'] == 13:
-                    stat_end = ty['time_stamp']
+                    if ty['type'] == 13:
+                        current_call.setValue('ty_end', ty['time_stamp'])
+                        stat_at_call_break = 1
 
-                if stat_transf_ext is None and ty['type'] == 14:
-                    stat_transf_ext = ty['time_stamp']
+                    if ty['type'] == 14:
+                        current_call.setValue('ty_transf_ext', ty['time_stamp'])
 
-                if stat_ab is None and ty['type'] == 15:
-                    stat_ab = ty['time_stamp']
+                    if ty['type'] == 15:
+                        current_call.setValue('ty_ab', ty['time_stamp'])
 
-                if stat_abort is None and (ty['type'] == 4 or ty['type'] == 5 or ty['type'] == 6 or ty['type'] == 8 or ty['type'] == 13):
-                    stat_abort = ty['time_stamp']
-                    stat_abort_rec_count = stat_rec_count
+                    if ty['type'] == 4 or ty['type'] == 5 or ty['type'] == 6 or ty['type'] == 8 or ty['type'] == 13:
+                        stat_abort = ty['time_stamp']
+                        stat_abort_rec_count = stat_rec_count
                 
-                if stat_start_clerical is None and ty['type'] == 28:
-                    stat_start_clerical = ty['time_stamp']
+                    if ty['type'] == 28:
+                        current_call.setValue('ty_start_clerical', ty['time_stamp'])
 
-                if stat_end_clerical is None and ty['type'] == 29:
-                    stat_end_clerical = ty['time_stamp']
+                    if ty['type'] == 29:
+                        current_call.setValue('ty_end_clerical', ty['time_stamp'])
 
-                if stat_transf_int is None and ty['type'] == 71 and ty['object_type'] == 32768:
-                    stat_transf_int = ty['time_stamp']
+                    if ty['type'] == 71 and ty['object_type'] == 32768:
+                        current_call.setValue('ty_transf_int', ty['time_stamp'])
 
-                if stat_at_call_break is None and ty['type'] == 13:
-                    stat_at_call_break = 1
-
+    
             # check if stat_abort is valid (needs to be last record)
             if stat_abort is not None:
                 if stat_abort_rec_count != stat_rec_count:
-                    stat_abort = None
+                    current_call.setValue('ty_ab', stat_abort)
 
 
             # AT
@@ -285,7 +370,8 @@ class AggregatedApplication:
 
                     if stat_at_label != "":
                         stat_at_label += ";"
-                    stat_at_label += at['label']
+                    if at['label'] is not None:
+                        stat_at_label += at['label']
 
 
             if stat_at_data == "":
@@ -296,84 +382,74 @@ class AggregatedApplication:
 
             # READY - INSERT RECORD
 
-            sql = "INSERT INTO call_statistic ("
-            
-            sql += "xID,"
-            sql += "seq_id,"
-            sql += "cn_call_start,"
-            sql += "cn_call_id,"
-            sql += "cn_call_num,"
-            sql += "xService_group,"
-            sql += "xAgent,"
-            sql += "xCall_qual,"
-            sql += "ty_start,"
-            sql += "ty_call,"
-            sql += "ty_abort,"
-            sql += "ty_answered,"
-            sql += "ty_ab,"
-            sql += "ty_end,"
-            sql += "ty_start_clerical,"
-            sql += "ty_end_clerical,"
-            sql += "ty_QualCode,"
-            sql += "ty_transf_ext,"
-            sql += "ty_transf_int,"
-            sql += "at_call_break,"
-            sql += "at_data,"
-            sql += "at_label,"
-            sql += "B_number"
-            sql += ") VALUES ("
+            for c in virtual_calls:
 
-            sql += "NULL,"
-            sql += makeStr(unique_id) + ","
-            sql += makeStr(stat_time_stamp) + ","
-            sql += makeStr(stat_call_id) + ","
-            sql += makeStr(stat_call_num) + ","
-            sql += makeStr(stat_xService_group) + ","
-            sql += makeStr(stat_xAgent) + ","
-            sql += makeStr(stat_xCall_qual) + ","
-            sql += makeStr(stat_start) + ","
-            sql += makeStr(stat_call) + ","
-            sql += makeStr(stat_abort) + ","
-            sql += makeStr(stat_answered) + ","
-            sql += makeStr(stat_ab) + ","
-            sql += makeStr(stat_end) + ","
-            sql += makeStr(stat_start_clerical) + ","
-            sql += makeStr(stat_end_clerical) + ","
-            sql += makeStr(stat_qualCode) + ","
-            sql += makeStr(stat_transf_ext) + ","
-            sql += makeStr(stat_transf_int) + ","
-            sql += makeStr(stat_call_break) + ","
-            sql += makeStr(stat_at_data) + ","
-            sql += makeStr(stat_at_label) + ","
-            sql += makeStr(stat_B_number)
-            sql += ")"
+                c.setValue('at_call_break', stat_call_break)
+                c.setValue('at_data', stat_at_data)
+                c.setValue('at_label', stat_at_label)
+                c.setValue('B_number', stat_B_number)
 
-            logging.info(sql)
+                c.insert(self.DatabaseTarget)
 
+                recordCount += 1
 
-            self.DatabaseTarget.insert(sql)
+        logging.info("Records created: " + str(recordCount))
+'''
+                sql = "INSERT INTO call_statistic ("
+                
+                sql += "xID,"
+                sql += "seq_id,"
+                sql += "cn_call_start,"
+                sql += "cn_call_id,"
+                sql += "cn_call_num,"
+                sql += "xService_group,"
+                sql += "xAgent,"
+                sql += "xCall_qual,"
+                sql += "ty_start,"
+                sql += "ty_call,"
+                sql += "ty_abort,"
+                sql += "ty_answered,"
+                sql += "ty_ab,"
+                sql += "ty_end,"
+                sql += "ty_start_clerical,"
+                sql += "ty_end_clerical,"
+                sql += "ty_QualCode,"
+                sql += "ty_transf_ext,"
+                sql += "ty_transf_int,"
+                sql += "at_call_break,"
+                sql += "at_data,"
+                sql += "at_label,"
+                sql += "B_number"
+                sql += ") VALUES ("
 
-            if len(virtual_calls) > 0:
-                logging.info("Virtual calls found: " + len(virtual_calls) + " " + virtual_calls)
+                sql += "NULL,"
+                sql += makeStr(unique_id) + ","
+                sql += makeStr(stat_time_stamp) + ","
+                sql += makeStr(stat_call_id) + ","
+                sql += makeStr(stat_call_num) + ","
+                sql += makeStr(c['xService_group']) + ","
+                sql += makeStr(c['xAgent']) + ","
+                sql += makeStr(c['xCall_qual']) + ","
+                sql += makeStr(c['ty_start']) + ","
+                sql += makeStr(c['ty_call']) + ","
+                sql += makeStr(c['ty_abort']) + ","
+                sql += makeStr(c['ty_answered']) + ","
+                sql += makeStr(c['ty_ab']) + ","
+                sql += makeStr(c['ty_end']) + ","
+                sql += makeStr(c['ty_start_clerical']) + ","
+                sql += makeStr(c['ty_end_clerical']) + ","
+                sql += makeStr(c['ty_QualCode']) + ","
+                sql += makeStr(c['ty_transf_ext']) + ","
+                sql += makeStr(c['ty_transf_int']) + ","
+                sql += makeStr(stat_call_break) + ","
+                sql += makeStr(stat_at_data) + ","
+                sql += makeStr(stat_at_label) + ","
+                sql += makeStr(stat_B_number)
+                sql += ")"
 
-            
+                logging.info(sql)
 
-
-
-
-
-
-    
-
-
-
-
-    def close(self):
-        logging.info("Application closing...")
-        self.DatabaseSource.close()
-        self.DatabaseTarget.close()
-        logging.info("Application closed")
-
-
+                self.DatabaseTarget.insert(sql)'
+'''
 
 
