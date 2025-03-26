@@ -1,0 +1,21 @@
+{
+    "Application": {
+        "DebugLevel": "DEBUG"
+    },
+    "DatabaseTarget": {
+        "Driver": "<driver name>",
+        "Host": "<hostname>",
+        "Database": "Dynava_SE",
+        "User": "<user>",
+        "Password": "<password>",
+        "Extra": "Encrypt=no;"
+    },
+    "DatabaseSource": {
+        "Driver": "<driver name>",
+        "Host": "<hostname",
+        "Database": "Dynava_SE",
+        "User": "<user>",
+        "Password": "<password>",
+        "Extra": "Encrypt=no;"
+    }
+}

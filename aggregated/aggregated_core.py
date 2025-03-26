@@ -211,6 +211,7 @@ class AggregatedApplication:
 
         recordCount = 0
         cnCount = 0
+        virtualCount = 0
 
         cn_table_name = "cdr_cn_act"
         ty_table_name = "cdr_ty_act"
@@ -308,6 +309,7 @@ class AggregatedApplication:
                     else:
                         if ty['type_id'] != current_call.getValue('xService_group'):
                             # new virtual call
+                            virtualCount += 1
                             current_call = CallStatisticsRecord()
                             current_call.setValue('xID', self.DatabaseTarget.getUniqueNr())
                             current_call.setValue('seq_id', unique_id)
@@ -418,7 +420,7 @@ class AggregatedApplication:
 
                 recordCount += 1
 
-        logging.info("Records created: " + str(recordCount))
+        logging.info("Records created: " + str(recordCount) + ", virtual records: " + str(virtualCount))
 '''
                 sql = "INSERT INTO call_statistic ("
                 

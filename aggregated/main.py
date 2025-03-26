@@ -3,6 +3,7 @@ import argparse
 import json
 import logging
 import aggregated_core
+from datetime import datetime
 
 if __name__ == '__main__':
     print("Current working directory:", os.getcwd())
@@ -17,8 +18,15 @@ if __name__ == '__main__':
         f = open(args.Config)
         json = json.load(f)
 
+
         if args.Date:
-            json['Date'] = args.Date
+            if args.Date == 'today':
+                json['Date'] = datetime.today().strftime('%Y%m%d')
+            else:
+                json['Date'] = args.Date
+
+            print('Executing using date: ' + json['Date'])
+
 
         app = aggregated_core.AggregatedApplication(json)
         app.setup()
