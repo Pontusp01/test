@@ -289,26 +289,28 @@ class AggregatedApplication:
             stat_rec_count = 0
             stat_abort_rec_count = None
 
-            current_call = None
+            current_call = CallStatisticsRecord()
+            current_call.setValue('xID', self.DatabaseTarget.getUniqueNr())
+            current_call.setValue('seq_id', unique_id)
+            current_call.setValue('cn_call_start', stat_time_stamp)
+            current_call.setValue('cn_call_id', stat_call_id)
+            current_call.setValue('cn_call_num', stat_call_num)
+            virtual_calls.append(current_call)
 
             for ty in tySelection:
 
                 stat_rec_count += 1
 
                 if (ty['type'] == 4 and ty['object_type'] == 512 and ty['type_id'] != 1):
-                    if current_call is None:
-                        current_call = CallStatisticsRecord()
-                        current_call.setValue('xID', self.DatabaseTarget.getUniqueNr())
-                        current_call.setValue('seq_id', unique_id)
-                        current_call.setValue('cn_call_start', stat_time_stamp)
-                        current_call.setValue('cn_call_id', stat_call_id)
-                        current_call.setValue('cn_call_num', stat_call_num)
+                    if current_call.getValue('xService_group') is None:
                         current_call.setValue('xService_group', ty['type_id'])
                         current_call.setValue('ty_start', ty['time_stamp'])
-                        virtual_calls.append(current_call)
                     else:
                         if ty['type_id'] != current_call.getValue('xService_group'):
                             # new virtual call
+
+                            current_call.setValue('ty_end', ty['time_stamp'])
+
                             virtualCount += 1
                             current_call = CallStatisticsRecord()
                             current_call.setValue('xID', self.DatabaseTarget.getUniqueNr())
