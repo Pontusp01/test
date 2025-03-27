@@ -1,7 +1,7 @@
 {
     "version": "0.2.0",
     "configurations": [
-
+        
         {
             "name": "Dynava Python Report",
             "type": "debugpy",
@@ -42,6 +42,23 @@
                 "export",
                 "-t",
                 "test"
+            ]
+        },
+        {
+            "name": "AggregatedApp",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "aggregated/main.py",
+            "console": "integratedTerminal",
+            "env": {
+                "PYTHONPATH": "/Users/robertl/dev/pythontest/aggregated"
+            },
+            "cwd": "/Users/robertl/dev/repos/pythonrepo",
+            "args": [
+                "-c",
+                "conf/lqtec_aggregated.json",
+                "-d",
+                "today"
             ]
         }
 

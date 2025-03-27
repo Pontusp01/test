@@ -1,0 +1,21 @@
+{
+    "Application": {
+        "DebugLevel": "DEBUG"
+    },
+    "DatabaseTarget": {
+        "Driver": "ODBC Driver 18 for SQL Server",
+        "Host": "lucy",
+        "Database": "Dynava_SE",
+        "User": "sa",
+        "Password": "SbQTS2021#",
+        "Extra": "Encrypt=no;"
+    },
+    "DatabaseSource": {
+        "Driver": "ODBC Driver 18 for SQL Server",
+        "Host": "lucy",
+        "Database": "Dynava_SE",
+        "User": "sa",
+        "Password": "SbQTS2021#",
+        "Extra": "Encrypt=no;"
+    }
+}
