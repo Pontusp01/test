@@ -56,9 +56,7 @@
             "cwd": "/Users/robertl/dev/repos/pythonrepo",
             "args": [
                 "-c",
-                "conf/lqtec_aggregated.json",
-                "-d",
-                "today"
+                "conf/lqtec_aggregated.json"
             ]
         }
 
