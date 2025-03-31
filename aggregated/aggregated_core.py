@@ -306,21 +306,20 @@ class AggregatedApplication:
                         current_call.setValue('xService_group', ty['type_id'])
                         current_call.setValue('ty_start', ty['time_stamp'])
                     else:
-                        if ty['type_id'] != current_call.getValue('xService_group'):
+                        # if ty['type_id'] != current_call.getValue('xService_group'):
                             # new virtual call
+                        current_call.setValue('ty_end', ty['time_stamp'])
 
-                            current_call.setValue('ty_end', ty['time_stamp'])
-
-                            virtualCount += 1
-                            current_call = CallStatisticsRecord()
-                            current_call.setValue('xID', self.DatabaseTarget.getUniqueNr())
-                            current_call.setValue('seq_id', unique_id)
-                            current_call.setValue('cn_call_start', stat_time_stamp)
-                            current_call.setValue('cn_call_id', stat_call_id)
-                            current_call.setValue('cn_call_num', stat_call_num)
-                            current_call.setValue('xService_group', ty['type_id'])
-                            current_call.setValue('ty_start', ty['time_stamp'])
-                            virtual_calls.append(current_call)
+                        virtualCount += 1
+                        current_call = CallStatisticsRecord()
+                        current_call.setValue('xID', self.DatabaseTarget.getUniqueNr())
+                        current_call.setValue('seq_id', unique_id)
+                        current_call.setValue('cn_call_start', stat_time_stamp)
+                        current_call.setValue('cn_call_id', stat_call_id)
+                        current_call.setValue('cn_call_num', stat_call_num)
+                        current_call.setValue('xService_group', ty['type_id'])
+                        current_call.setValue('ty_start', ty['time_stamp'])
+                        virtual_calls.append(current_call)
 
                 if current_call is not None:
 
