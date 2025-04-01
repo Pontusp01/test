@@ -330,7 +330,8 @@ class AggregatedApplication:
                         current_call.setValue('ty_call', ty['time_stamp'])
 
                     if ty['type'] == 9:
-                        current_call.setValue('ty_answered', ty['time_stamp'])
+                        if current_call.getValue('ty_answered') is None:
+                            current_call.setValue('ty_answered', ty['time_stamp'])
 
                     if ty['type'] == 12 and ty['object_type'] == 131072:
                         current_call.setValue('ty_QualCode', ty['time_stamp'])
@@ -367,7 +368,7 @@ class AggregatedApplication:
             # check if stat_abort is valid (needs to be last record)
             if stat_abort is not None:
                 if stat_abort_rec_count != stat_rec_count:
-                    current_call.setValue('ty_ab', stat_abort)
+                    current_call.setValue('ty_abort', stat_abort)
 
 
             # AT
