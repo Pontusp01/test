@@ -4,13 +4,16 @@ import json
 import logging
 import aggregated_core
 from datetime import datetime
+from dateutil.relativedelta import relativedelta
+import copy
 
 if __name__ == '__main__':
     print("Current working directory:", os.getcwd())
     
     parser = argparse.ArgumentParser()
     parser.add_argument('-c', "--Config", help="Path to config file")
-    parser.add_argument('-d', "--Date", default=None, help="Date showing which database to be used for extraction")
+    parser.add_argument('-d', "--Date", default=None, help="Date showing which database to be used for extraction, given in YYYYMMDD")
+    parser.add_argument('-m', "--Month", default=None, help="Specifying a month period to execute, given in YYYYMM")
     args = parser.parse_args()
     
     if args.Config:
@@ -18,21 +21,55 @@ if __name__ == '__main__':
         f = open(args.Config)
         json = json.load(f)
 
+        if args.Month:
+            start_date = datetime.strptime(args.Month + "01", "%Y%m%d")
+            end_date = start_date + relativedelta(months=1)
+            end_date = end_date - relativedelta(days=1)
+            s = "Using month interval: " + start_date.strftime('%Y%m%d') + " - " + end_date.strftime("%Y%m%d")
+            logging.info(s)
 
-        if args.Date:
-            if args.Date == 'today':
-                json['Date'] = datetime.today().strftime('%Y%m%d')
-            else:
-                json['Date'] = args.Date
+            d = start_date
+            while d <= end_date:
+                js = copy.deepcopy(json)
+                js['Date'] = d.strftime('%Y%m%d')
 
-            print('Executing using date: ' + json['Date'])
+                print('Executing using date: ' + js['Date'])
+
+                try:
+                    app = aggregated_core.AggregatedApplication(js)
+                    app.setup()
+
+                    logging.info('Running application...')
+                    app.run()
+                    logging.info("Application shutting down...")
+                    app.close()
+                except:
+                    logging.warning("Could not find database for date: " + js['Date'])
+
+                d = d + relativedelta(days=1)
+
+            logging.info("Finished.")
 
 
-        app = aggregated_core.AggregatedApplication(json)
-        app.setup()
+        else:
+            if args.Date:
+                if args.Date == 'today':
+                    json['Date'] = datetime.today().strftime('%Y%m%d')
+                else:
+                    json['Date'] = args.Date
 
-        logging.info('Running application...')
-        app.run()
-        logging.info("Application shutting down...")
-        app.close()
-        logging.info("Finished.")
+                print('Executing using date: ' + json['Date'])
+
+
+            app = aggregated_core.AggregatedApplication(json)
+            app.setup()
+
+            logging.info('Running application...')
+            app.run()
+            logging.info("Application shutting down...")
+            app.close()
+            logging.info("Finished.")
+
+
+    else:
+        print('No config file specified, exiting.')
