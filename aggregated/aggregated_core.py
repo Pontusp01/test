@@ -285,6 +285,7 @@ class AggregatedApplication:
             stat_transf_ext = None
             stat_transf_int = None
             stat_at_call_break = None
+            stat_call_rejected_received = None
 
             stat_rec_count = 0
             stat_abort_rec_count = None
@@ -305,21 +306,24 @@ class AggregatedApplication:
                     if current_call.getValue('xService_group') is None:
                         current_call.setValue('xService_group', ty['type_id'])
                         current_call.setValue('ty_start', ty['time_stamp'])
+                        stat_call_rejected_received = None
                     else:
                         # if ty['type_id'] != current_call.getValue('xService_group'):
                             # new virtual call
-                        current_call.setValue('ty_end', ty['time_stamp'])
 
-                        virtualCount += 1
-                        current_call = CallStatisticsRecord()
-                        current_call.setValue('xID', self.DatabaseTarget.getUniqueNr())
-                        current_call.setValue('seq_id', unique_id)
-                        current_call.setValue('cn_call_start', stat_time_stamp)
-                        current_call.setValue('cn_call_id', stat_call_id)
-                        current_call.setValue('cn_call_num', stat_call_num)
-                        current_call.setValue('xService_group', ty['type_id'])
-                        current_call.setValue('ty_start', ty['time_stamp'])
-                        virtual_calls.append(current_call)
+                        if stat_call_rejected_received is None:
+                            current_call.setValue('ty_end', ty['time_stamp'])
+
+                            virtualCount += 1
+                            current_call = CallStatisticsRecord()
+                            current_call.setValue('xID', self.DatabaseTarget.getUniqueNr())
+                            current_call.setValue('seq_id', unique_id)
+                            current_call.setValue('cn_call_start', stat_time_stamp)
+                            current_call.setValue('cn_call_id', stat_call_id)
+                            current_call.setValue('cn_call_num', stat_call_num)
+                            current_call.setValue('xService_group', ty['type_id'])
+                            current_call.setValue('ty_start', ty['time_stamp'])
+                            virtual_calls.append(current_call)
 
                 if current_call is not None:
 
@@ -354,6 +358,9 @@ class AggregatedApplication:
                     if ty['type'] == 4 or ty['type'] == 5 or ty['type'] == 6 or ty['type'] == 8 or ty['type'] == 13:
                         stat_abort = ty['time_stamp']
                         stat_abort_rec_count = stat_rec_count
+
+                    if ty['type'] == 18:
+                        stat_call_rejected_received = True
                 
                     if ty['type'] == 28:
                         current_call.setValue('ty_start_clerical', ty['time_stamp'])
