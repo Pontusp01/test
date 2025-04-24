@@ -369,7 +369,10 @@ class AggregatedApplication:
                         current_call.setValue('ty_end_clerical', ty['time_stamp'])
 
                     if ty['type'] == 71 and ty['object_type'] == 32768:
-                        current_call.setValue('ty_transf_int', ty['time_stamp'])
+                        if stat_call_rejected_received is None:
+                            current_call.setValue('ty_transf_int', ty['time_stamp'])
+                        else:
+                            stat_call_rejected_received = None
 
     
             # check if stat_abort is valid (needs to be last record)
