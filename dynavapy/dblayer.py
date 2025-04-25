@@ -166,6 +166,7 @@ class AceDebitingSergel(CalculationLayer):
         deb = None
         cred = None
         group_by = None
+        last_export_id = 0
         sergel_exp_row = SergelExportRow()
         release_type_list = []
 
@@ -311,6 +312,46 @@ class AceDebitingSergel(CalculationLayer):
         for r in release_type_list:
             sReleaseT += ",'" + r['release_type'] + "'"
 
+        sql = "select top 1 c.row_id as row_id "
+        sql += "from "
+        sql += "[CGINTERFACE_EXT].[dbo].[cg_hist_contact] as c "
+        sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_agent_contact] as ac on ac.contact_id = c.contact_id  and ac.agent_name=c.destination_party "
+        sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_ivr_measuring_data] as imd on imd.contact_id = c.contact_id and imd.point_id='192.30' "
+        sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_ivr_measuring_udata] as imu on imu.uuid = imd.uuid and imu.seq_no=2 "
+        sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_udata] as u on u.contact_id = c.contact_id and u.udata_key='ivCustomerAddressSrv' "
+        sql += "where "
+        sql += "c.row_id > " + str(last_selection_row_id) + " and "
+        sql += "c.create_time < '" + end_selection_date_time + "' and "
+        sql += "c.close_time is not null and "
+        sql += "("
+        sql += "(c.entrance_escpoint like '118%' and c.contact_source_type='ivr' and c.release_type in ('release','transferedOutbound'" + sReleaseT + ") and c.contact_established_time is not null)"
+        sql += "or "
+        sql += "(c.entrance_escpoint like 'KS %' and c.contact_source_type='ivr' and c.release_type in ('release','transferedOutbound'" + sReleaseT + ") and c.contact_established_time is not null) "
+        sql += "or "
+        sql += "(c.contact_source_type='callback' and c.errand_id= '114' and c.release_type ='release' and c.feedback ='endContact' and c.target_domain='dynvackningcb') "
+        sql += "or "
+        sql += "(c.contact_source_type='callback' and c.errand_id= '114' and c.release_type ='systemDrop' and c.feedback ='deletedBySystem' and c.target_domain is null) "
+        sql += ") "
+        sql += "order by c.row_id desc"
+
+        mssql_facade = list(self.dbs.values())[0]  # just for test
+        db_conn_name = self.name  # "Name": "CGINTERFACE_EXT" # just for test
+        mssql_facadeII = self.data_base_ace
+        # return list(self.dbs.values())[0].select(sql) # old code
+        try:
+            last_export_row = mssql_facadeII.select(sql)
+            if len(last_export_row) == 1:
+                row = last_export_row[0]
+                last_export_id = row[0]
+
+        except Exception as e:
+            # logging.critical("Select Sergel export records failed! SQL: " + sql, exc_info=True)
+            # sql_list_result = None
+            # raise Exception("Select Sergel export records failed! SQL: " + sql, e.args)
+            raise Exception(e)
+
+        logging.info("Current RowId: " + str(last_export_id))
+
         sql = "select c.contact_id as call_tag,"
         sql += "c.row_id as row_id,"
         sql += "'A' as charged_part,"
@@ -350,7 +391,8 @@ class AceDebitingSergel(CalculationLayer):
         sql += "left outer join [CGINTERFACE_EXT].[dbo].[cg_hist_udata] as u on u.contact_id = c.contact_id and u.udata_key='ivCustomerAddressSrv' "
         sql += "where "
         sql += "c.row_id > " + str(last_selection_row_id) + " and "
-        sql += "c.create_time < '" + end_selection_date_time + "' and "
+        # sql += "c.create_time < '" + end_selection_date_time + "' and "
+        sql += "c.row_id <= " + str(last_export_id) + " and "
         sql += "c.close_time is not null and "
         sql += "("
         sql += "(c.entrance_escpoint like '118%' and c.contact_source_type='ivr' and c.release_type in ('release','transferedOutbound'" + sReleaseT + ") and c.contact_established_time is not null)"
