@@ -153,7 +153,7 @@ class MSSQLDBConnection:
         except Exception as e:
             # logging.critical("SQL insert did not work. SQL: " + sql)
             result = -99
-            raise Exception("SQL insert did not work. SQL: " + sql, e.args)
+            raise Exception("SQL insert did not work. SQL: GetUnique", e.args)
         finally:
             self.cursor.close()
 
@@ -433,62 +433,6 @@ class AggregatedApplication:
                 recordCount += 1
 
         logging.info("Records created: " + str(recordCount) + ", virtual records: " + str(virtualCount))
-'''
-                sql = "INSERT INTO call_statistic ("
-                
-                sql += "xID,"
-                sql += "seq_id,"
-                sql += "cn_call_start,"
-                sql += "cn_call_id,"
-                sql += "cn_call_num,"
-                sql += "xService_group,"
-                sql += "xAgent,"
-                sql += "xCall_qual,"
-                sql += "ty_start,"
-                sql += "ty_call,"
-                sql += "ty_abort,"
-                sql += "ty_answered,"
-                sql += "ty_ab,"
-                sql += "ty_end,"
-                sql += "ty_start_clerical,"
-                sql += "ty_end_clerical,"
-                sql += "ty_QualCode,"
-                sql += "ty_transf_ext,"
-                sql += "ty_transf_int,"
-                sql += "at_call_break,"
-                sql += "at_data,"
-                sql += "at_label,"
-                sql += "B_number"
-                sql += ") VALUES ("
 
-                sql += "NULL,"
-                sql += makeStr(unique_id) + ","
-                sql += makeStr(stat_time_stamp) + ","
-                sql += makeStr(stat_call_id) + ","
-                sql += makeStr(stat_call_num) + ","
-                sql += makeStr(c['xService_group']) + ","
-                sql += makeStr(c['xAgent']) + ","
-                sql += makeStr(c['xCall_qual']) + ","
-                sql += makeStr(c['ty_start']) + ","
-                sql += makeStr(c['ty_call']) + ","
-                sql += makeStr(c['ty_abort']) + ","
-                sql += makeStr(c['ty_answered']) + ","
-                sql += makeStr(c['ty_ab']) + ","
-                sql += makeStr(c['ty_end']) + ","
-                sql += makeStr(c['ty_start_clerical']) + ","
-                sql += makeStr(c['ty_end_clerical']) + ","
-                sql += makeStr(c['ty_QualCode']) + ","
-                sql += makeStr(c['ty_transf_ext']) + ","
-                sql += makeStr(c['ty_transf_int']) + ","
-                sql += makeStr(stat_call_break) + ","
-                sql += makeStr(stat_at_data) + ","
-                sql += makeStr(stat_at_label) + ","
-                sql += makeStr(stat_B_number)
-                sql += ")"
-
-                logging.info(sql)
-
-                self.DatabaseTarget.insert(sql)'
-'''
 
 
