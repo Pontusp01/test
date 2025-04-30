@@ -65,6 +65,7 @@ class CallStatisticsRecord(AbstractDBRecord):
         self.addField('ty_end')
         self.addField('ty_start_clerical')
         self.addField('ty_end_clerical')
+        self.addField('ty_final_end')
         self.addField('at_call_break')
         self.addField('xCall_qual')
         self.addField('ty_QualCode')
@@ -73,6 +74,8 @@ class CallStatisticsRecord(AbstractDBRecord):
         self.addField('at_data')
         self.addField('at_label')
         self.addField('B_number')
+        
+        self.clerical_type_id = None
 
 
 class MSSQLDBConnection:
@@ -289,6 +292,7 @@ class AggregatedApplication:
 
             stat_rec_count = 0
             stat_abort_rec_count = None
+            last_timestamp = None
 
             current_call = CallStatisticsRecord()
             current_call.setValue('xID', self.DatabaseTarget.getUniqueNr())
@@ -364,9 +368,20 @@ class AggregatedApplication:
                 
                     if ty['type'] == 28:
                         current_call.setValue('ty_start_clerical', ty['time_stamp'])
+                        current_call.clerical_type_id = ty['type_id']
 
                     if ty['type'] == 29:
-                        current_call.setValue('ty_end_clerical', ty['time_stamp'])
+
+                        # find which call who:
+                        # - ty_end_clerical not set
+                        # - having the same type_id
+                        for vc in virtual_calls:
+                            if vc.getValue('ty_end_clerical') is None:
+                                if ty['type_id'] == vc.clerical_type_id:
+                                    vc.setValue('ty_end_clerical', ty['time_stamp'])
+                                    break
+
+                        # current_call.setValue('ty_end_clerical', ty['time_stamp'])
 
                     if ty['type'] == 71 and ty['object_type'] == 32768:
                         if stat_call_rejected_received is None:
@@ -374,11 +389,16 @@ class AggregatedApplication:
                         else:
                             stat_call_rejected_received = None
 
+                last_timestamp = ty['time_stamp']
+
     
             # check if stat_abort is valid (needs to be last record)
             if stat_abort is not None:
-                if stat_abort_rec_count != stat_rec_count:
+                if stat_abort_rec_count == stat_rec_count:
                     current_call.setValue('ty_abort', stat_abort)
+
+            # set last timestamp on first call
+            virtual_calls[0].setValue('ty_final_end', last_timestamp)
 
 
             # AT
