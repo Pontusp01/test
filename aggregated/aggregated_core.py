@@ -73,6 +73,8 @@ class CallStatisticsRecord(AbstractDBRecord):
         self.addField('at_data')
         self.addField('at_label')
         self.addField('B_number')
+        
+        self.clerical_type_id = None
 
 
 class MSSQLDBConnection:
@@ -364,9 +366,20 @@ class AggregatedApplication:
                 
                     if ty['type'] == 28:
                         current_call.setValue('ty_start_clerical', ty['time_stamp'])
+                        current_call.clerical_type_id = ty['type_id']
 
                     if ty['type'] == 29:
-                        current_call.setValue('ty_end_clerical', ty['time_stamp'])
+
+                        # find which call who:
+                        # - ty_end_clerical not set
+                        # - having the same type_id
+                        for vc in virtual_calls:
+                            if vc.get_value('ty_end_clerical') is None:
+                                if ty['type_id'] == vc.clerical_type_id:
+                                    vc.setValue('ty_end_clerical', ty['time_stamp'])
+                                    break
+
+                        # current_call.setValue('ty_end_clerical', ty['time_stamp'])
 
                     if ty['type'] == 71 and ty['object_type'] == 32768:
                         if stat_call_rejected_received is None:
