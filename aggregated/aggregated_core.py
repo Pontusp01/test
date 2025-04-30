@@ -65,6 +65,7 @@ class CallStatisticsRecord(AbstractDBRecord):
         self.addField('ty_end')
         self.addField('ty_start_clerical')
         self.addField('ty_end_clerical')
+        self.addField('ty_final_end')
         self.addField('at_call_break')
         self.addField('xCall_qual')
         self.addField('ty_QualCode')
@@ -291,6 +292,7 @@ class AggregatedApplication:
 
             stat_rec_count = 0
             stat_abort_rec_count = None
+            last_timestamp = None
 
             current_call = CallStatisticsRecord()
             current_call.setValue('xID', self.DatabaseTarget.getUniqueNr())
@@ -387,11 +389,16 @@ class AggregatedApplication:
                         else:
                             stat_call_rejected_received = None
 
+                last_timestamp = ty['time_stamp']
+
     
             # check if stat_abort is valid (needs to be last record)
             if stat_abort is not None:
                 if stat_abort_rec_count == stat_rec_count:
                     current_call.setValue('ty_abort', stat_abort)
+
+            # set last timestamp on first call
+            virtual_calls[0].setValue('ty_final_end', last_timestamp)
 
 
             # AT
