@@ -376,7 +376,7 @@ class AggregatedApplication:
                         # - ty_end_clerical not set
                         # - having the same type_id
                         for vc in virtual_calls:
-                            if vc.get_value('ty_end_clerical') is None:
+                            if vc.getValue('ty_end_clerical') is None:
                                 if ty['type_id'] == vc.clerical_type_id:
                                     vc.setValue('ty_end_clerical', ty['time_stamp'])
                                     break
