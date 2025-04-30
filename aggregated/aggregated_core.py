@@ -377,7 +377,7 @@ class AggregatedApplication:
     
             # check if stat_abort is valid (needs to be last record)
             if stat_abort is not None:
-                if stat_abort_rec_count != stat_rec_count:
+                if stat_abort_rec_count == stat_rec_count:
                     current_call.setValue('ty_abort', stat_abort)
 
 
