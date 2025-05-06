@@ -5,6 +5,7 @@ import logging
 import aggregated_core
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
+from datetime import timedelta
 import copy
 
 if __name__ == '__main__':
@@ -55,6 +56,9 @@ if __name__ == '__main__':
             if args.Date:
                 if args.Date == 'today':
                     json['Date'] = datetime.today().strftime('%Y%m%d')
+                elif args.Date == 'yesterday':
+                    yesterday = datetime.today() - timedelta(days = 1)
+                    json['Date'] = yesterday.strftime('%Y%m%d')
                 else:
                     json['Date'] = args.Date
 
