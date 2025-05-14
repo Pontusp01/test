@@ -227,10 +227,12 @@ class AggregatedApplication:
 
 
         sql = "SELECT DISTINCT(id) FROM " + cn_table_name + " ORDER BY id"
-
+        logging.info("SQL distinct: " + sql)
         cnList = self.DatabaseSource.select(sql)
 
-        logging.info("CNs found: " + str(len(cnList)))
+        firstId = cnList[0]['id']
+        lastId = cnList[len(cnList) - 1]['id']
+        logging.info("CNs found: " + str(len(cnList)) + ". First id: " + str(firstId) + ", last id: " + str(lastId))
 
         for r in cnList:
             unique_id = r['id']
