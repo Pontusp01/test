@@ -15,12 +15,27 @@ if __name__ == '__main__':
     parser.add_argument('-c', "--Config", help="Path to config file")
     parser.add_argument('-d', "--Date", default=None, help="Date showing which database to be used for extraction, given in YYYYMMDD")
     parser.add_argument('-m', "--Month", default=None, help="Specifying a month period to execute, given in YYYYMM")
+    parser.add_argument('-l', "--LogFile", default=None, help="Specify log file location")
+    parser.add_argument('-ld', "--DebugLevel", default=None, help="Set debug level")
     args = parser.parse_args()
     
     if args.Config:
         print("Parsing config file: ", args.Config, '...')
         f = open(args.Config)
         json = json.load(f)
+
+        dbg_level = logging.INFO;
+
+        if args.DebugLevel:
+            dbg_level = getattr(logging, args.DebugLevel.upper(), None)
+            if not isinstance(dbg_level, int):
+                raise ValueError('Invalid log level defined!')
+
+        if args.LogFile:
+            f_name = args.LogFile
+
+            log_format = '%(asctime)s %(levelname)s in %(filename)s:%(lineno)d: %(message)s'
+            logging.basicConfig(filename=f_name, format=log_format, level=dbg_level, encoding='utf-8')
 
         if args.Month:
             start_date = datetime.strptime(args.Month + "01", "%Y%m%d")
