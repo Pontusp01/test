@@ -6,6 +6,7 @@ import aggregated_core
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
 from datetime import timedelta
+from logging.handlers import TimedRotatingFileHandler
 import copy
 
 if __name__ == '__main__':
@@ -21,6 +22,40 @@ if __name__ == '__main__':
         print("Parsing config file: ", args.Config, '...')
         f = open(args.Config)
         json = json.load(f)
+
+        dbg_level = logging.INFO;
+        log_format = '%(asctime)s %(levelname)s: %(message)s'
+
+        dbg_level = getattr(logging, json['Application']['DebugLevel'].upper(), None)
+        if not isinstance(dbg_level, int):
+            raise ValueError('Invalid log level defined!')
+
+        if 'Logfile' in json['Application'] and json['Application']['Logfile'] != "":
+            f_name = json['Application']['Logfile']
+            logging.basicConfig(filename=f_name, format=log_format, level=dbg_level, encoding='utf-8')
+
+            if 'Rotation' in json['Application']:
+
+                r = json['Application']['Rotation']
+
+                if r != "" and int(r) > 0:
+
+                    logging.getLogger().handlers.clear();
+
+                    rth = TimedRotatingFileHandler(
+                        filename=f_name,
+                        backupCount=int(r),
+                        when='midnight',
+                    )
+                    rth.setFormatter(logging.Formatter(log_format))
+                    rth.setLevel(dbg_level);
+                    rth.namer = lambda name: name.replace(".log", "") + ".log"
+
+                    logging.getLogger().addHandler(rth);
+                    logging.info("Rotation activated.")
+
+        else:
+            logging.basicConfig(format=log_format, level=dbg_level, encoding='utf-8')
 
         if args.Month:
             start_date = datetime.strptime(args.Month + "01", "%Y%m%d")
