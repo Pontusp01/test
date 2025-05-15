@@ -6,6 +6,7 @@ import aggregated_core
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
 from datetime import timedelta
+from logging.handlers import TimedRotatingFileHandler
 import copy
 
 if __name__ == '__main__':
@@ -15,8 +16,6 @@ if __name__ == '__main__':
     parser.add_argument('-c', "--Config", help="Path to config file")
     parser.add_argument('-d', "--Date", default=None, help="Date showing which database to be used for extraction, given in YYYYMMDD")
     parser.add_argument('-m', "--Month", default=None, help="Specifying a month period to execute, given in YYYYMM")
-    parser.add_argument('-l', "--LogFile", default=None, help="Specify log file location")
-    parser.add_argument('-ld', "--DebugLevel", default=None, help="Set debug level")
     args = parser.parse_args()
     
     if args.Config:
@@ -25,17 +24,38 @@ if __name__ == '__main__':
         json = json.load(f)
 
         dbg_level = logging.INFO;
+        log_format = '%(asctime)s %(levelname)s: %(message)s'
 
-        if args.DebugLevel:
-            dbg_level = getattr(logging, args.DebugLevel.upper(), None)
-            if not isinstance(dbg_level, int):
-                raise ValueError('Invalid log level defined!')
+        dbg_level = getattr(logging, json['Application']['DebugLevel'].upper(), None)
+        if not isinstance(dbg_level, int):
+            raise ValueError('Invalid log level defined!')
 
-        if args.LogFile:
-            f_name = args.LogFile
-
-            log_format = '%(asctime)s %(levelname)s in %(filename)s:%(lineno)d: %(message)s'
+        if 'Logfile' in json['Application'] and json['Application']['Logfile'] != "":
+            f_name = json['Application']['Logfile']
             logging.basicConfig(filename=f_name, format=log_format, level=dbg_level, encoding='utf-8')
+
+            if 'Rotation' in json['Application']:
+
+                r = json['Application']['Rotation']
+
+                if r != "" and int(r) > 0:
+
+                    logging.getLogger().handlers.clear();
+
+                    rth = TimedRotatingFileHandler(
+                        filename=f_name,
+                        backupCount=int(r),
+                        when='midnight',
+                    )
+                    rth.setFormatter(logging.Formatter(log_format))
+                    rth.setLevel(dbg_level);
+                    rth.namer = lambda name: name.replace(".log", "") + ".log"
+
+                    logging.getLogger().addHandler(rth);
+                    logging.info("Rotation activated.")
+
+        else:
+            logging.basicConfig(format=log_format, level=dbg_level, encoding='utf-8')
 
         if args.Month:
             start_date = datetime.strptime(args.Month + "01", "%Y%m%d")

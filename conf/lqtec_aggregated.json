@@ -1,6 +1,8 @@
 {
     "Application": {
-        "DebugLevel": "DEBUG"
+        "DebugLevel": "DEBUG",
+        "Logfile": "/Users/robertl/dev/pythontest/aggregated/aggregated.log",
+        "Rotation": 3
     },
     "DatabaseTarget": {
         "Driver": "ODBC Driver 18 for SQL Server",
