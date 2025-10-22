@@ -56,3 +56,5 @@ export/
 test/
 
 
+log/logfile.txt
+log/*.txt
